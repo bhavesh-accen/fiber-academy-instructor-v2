@@ -453,3 +453,7 @@ body:has(#fbpanel) .toasts{left:auto;right:400px;transform:none}
 @media (max-width:900px){.wkh,.wkrow{grid-template-columns:70px minmax(0,1fr) 90px}.wkh>:nth-child(n+4),.wkrow>:nth-child(n+4){display:none}.wkrow.off{grid-template-columns:70px 1fr}
  .tr9{grid-template-columns:minmax(0,1fr) 70px 90px}.tr9>:nth-child(n+4):not(:last-child){display:none}.fbpanel{width:100%}.mlog{flex-wrap:wrap}.pbar .pb-btn.fb{display:inline-flex}}
 @media (max-width:900px){.row.clk{flex-wrap:wrap}.row.clk>.pill,.row.clk>b{margin-left:48px}.tr7>:nth-child(4){display:none}.tr7{grid-template-columns:minmax(0,1fr) 44px auto}}
+/* ===== v10 ===== */
+.cohsel .ib.s{margin-left:2px}
+.rsel{border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-weight:700;font-size:12.5px;color:var(--navy);background:#fff;outline:none}
+.mat .btn{flex:none}

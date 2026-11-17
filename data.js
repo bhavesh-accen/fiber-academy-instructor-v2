@@ -200,3 +200,30 @@ const MENTOR_ACTIONS = [
   ["submit", "Submitted the Week {w} ride-along evaluation"],
   ["att", "Marked the ride as {att}"]
 ];
+/* ================= v10 additions ================= */
+const MOVE_REASONS = ["Missed days (medical / personal)", "Needs to repeat a block", "Checkpoint not passed — retake with a later cohort", "Schedule or location change", "Other"];
+/* cohorts at other locations that you're not assigned to (yet) — you can switch to or cover them */
+COHORTS.push(
+  { id: "FF-SAT-2611", start: new Date(2026, 10, 2), size: 15, mentor: "Luis Ortega", site: "San Antonio · Install lab", status: "active", mine: false },
+  { id: "FF-HOU-2612", start: new Date(2026, 8, 28), size: 19, mentor: "Ana Morales", site: "Houston · Install lab", status: "active", mine: false }
+);
+const LOCATION = s => s.split(" · ")[0];
+/* programme resource library — every material you can use, assigned to a cohort or not */
+const RES_TYPES = { guide: "Facilitator guide", slides: "Slides", checklist: "Checklist", handout: "Handout", video: "Video", kit: "Equipment list", exam: "Exam", form: "Form" };
+const RESOURCE_LIB = (() => {
+  const topics = [
+    ["pole", "Ladders & poles", [1, 7]], ["safety", "Safety Fundamentals", [2]], ["class", "Classroom courses", [2]],
+    ["inst", "Expert Path Install", [4, 5]], ["repair", "Expert Path Repair", [7]], ["exam", "Checkpoints & exams", [1, 3, 7]],
+    ["ride", "Ride-alongs", [3, 6, 8, 9]], ["grad", "Graduation", [9]]
+  ];
+  const out = [];
+  topics.forEach(([k, topic, weeks]) => MAT_LIB[k].forEach(([title, type, note], j) => out.push({ id: k + "-" + j, title, type, note, topic, weeks, updated: ["Oct 12", "Sep 30", "Oct 28", "Nov 2", "Aug 19", "Oct 5"][(k.length + j) % 6] })));
+  out.push(
+    { id: "gen-0", title: "Instructor handbook · Reimagined New Hire Training", type: "guide", note: "How the 9 weeks run, roles, policies", topic: "General", weeks: [], updated: "Sep 1" },
+    { id: "gen-1", title: "Program overview slides", type: "slides", note: "Day 1 welcome deck · 22 slides", topic: "General", weeks: [1], updated: "Sep 1" },
+    { id: "gen-2", title: "Coaching conversations guide", type: "guide", note: "Catch-up, retake and exit conversations", topic: "General", weeks: [], updated: "Oct 3" },
+    { id: "gen-3", title: "RIDE criteria explained", type: "handout", note: "The 8 criteria mentors rate", topic: "Ride-alongs", weeks: [3, 6, 8, 9], updated: "Oct 20" },
+    { id: "gen-4", title: "Fiber splicing refresher", type: "video", note: "12 min · for your own practice", topic: "Expert Path Install", weeks: [4, 5], updated: "Oct 9" }
+  );
+  return out;
+})();
