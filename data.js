@@ -203,27 +203,39 @@ const MENTOR_ACTIONS = [
 /* ================= v10 additions ================= */
 const MOVE_REASONS = ["Missed days (medical / personal)", "Needs to repeat a block", "Checkpoint not passed — retake with a later cohort", "Schedule or location change", "Other"];
 /* cohorts at other locations that you're not assigned to (yet) — you can switch to or cover them */
+COHORTS.forEach(c => { if (c.mine !== false) c.lead = "Tomás Nguyen"; });
 COHORTS.push(
-  { id: "FF-SAT-2611", start: new Date(2026, 10, 2), size: 15, mentor: "Luis Ortega", site: "San Antonio · Install lab", status: "active", mine: false },
-  { id: "FF-HOU-2612", start: new Date(2026, 8, 28), size: 19, mentor: "Ana Morales", site: "Houston · Install lab", status: "active", mine: false }
+  { id: "FF-SAT-2611", start: new Date(2026, 10, 2), size: 15, mentor: "Luis Ortega", site: "San Antonio · Install lab", status: "active", mine: false, lead: "Maria Lopez" },
+  { id: "FF-HOU-2612", start: new Date(2026, 8, 28), size: 19, mentor: "Ana Morales", site: "Houston · Install lab", status: "active", mine: false, lead: "James Carter" }
 );
 const LOCATION = s => s.split(" · ")[0];
-/* programme resource library — every material you can use, assigned to a cohort or not */
+/* temporary coverage */
+const INSTRUCTORS = ["Maria Lopez", "James Carter", "Aisha Bello", "Ken Watanabe"];
+const COVER_REASONS = ["Lead instructor on leave", "Extra support for a busy week", "Location short-staffed", "Other"];
+/* ---- programme resources, organised by course ---- */
 const RES_TYPES = { guide: "Facilitator guide", slides: "Slides", checklist: "Checklist", handout: "Handout", video: "Video", kit: "Equipment list", exam: "Exam", form: "Form" };
-const RESOURCE_LIB = (() => {
-  const topics = [
-    ["pole", "Ladders & poles", [1, 7]], ["safety", "Safety Fundamentals", [2]], ["class", "Classroom courses", [2]],
-    ["inst", "Expert Path Install", [4, 5]], ["repair", "Expert Path Repair", [7]], ["exam", "Checkpoints & exams", [1, 3, 7]],
-    ["ride", "Ride-alongs", [3, 6, 8, 9]], ["grad", "Graduation", [9]]
-  ];
-  const out = [];
-  topics.forEach(([k, topic, weeks]) => MAT_LIB[k].forEach(([title, type, note], j) => out.push({ id: k + "-" + j, title, type, note, topic, weeks, updated: ["Oct 12", "Sep 30", "Oct 28", "Nov 2", "Aug 19", "Oct 5"][(k.length + j) % 6] })));
-  out.push(
-    { id: "gen-0", title: "Instructor handbook · Reimagined New Hire Training", type: "guide", note: "How the 9 weeks run, roles, policies", topic: "General", weeks: [], updated: "Sep 1" },
-    { id: "gen-1", title: "Program overview slides", type: "slides", note: "Day 1 welcome deck · 22 slides", topic: "General", weeks: [1], updated: "Sep 1" },
-    { id: "gen-2", title: "Coaching conversations guide", type: "guide", note: "Catch-up, retake and exit conversations", topic: "General", weeks: [], updated: "Oct 3" },
-    { id: "gen-3", title: "RIDE criteria explained", type: "handout", note: "The 8 criteria mentors rate", topic: "Ride-alongs", weeks: [3, 6, 8, 9], updated: "Oct 20" },
-    { id: "gen-4", title: "Fiber splicing refresher", type: "video", note: "12 min · for your own practice", topic: "Expert Path Install", weeks: [4, 5], updated: "Oct 9" }
-  );
-  return out;
-})();
+const COURSES = [
+  { id: "ladder", name: "Ladder and Pole Aptitude", weeks: [1, 7], keys: ["pole"] },
+  { id: "safety", name: "Safety Fundamentals", weeks: [2], keys: ["safety", "class"] },
+  { id: "fmd", name: "Field Mentor Dispatch", weeks: [3], keys: ["ride"] },
+  { id: "install", name: "Expert Path Fiber Installation", weeks: [4, 5], keys: ["inst"], extra: [["Fiber splicing refresher", "video", "12 min · for your own practice"]] },
+  { id: "onboard", name: "Onboarding Vehicle, Tools & Supplies", weeks: [6], keys: [], extra: [["Vehicle, tools & supplies checklist", "checklist", "Truck stock list"], ["Daily truck check guide", "guide", "Pre-trip inspection steps"]] },
+  { id: "ride", name: "New Hire Dispatch & Field Mentor Ride", weeks: [6, 8, 9], keys: ["ride"], extra: [["RIDE criteria explained", "handout", "The 8 criteria mentors rate"]] },
+  { id: "repair", name: "Expert Path Fiber Repair", weeks: [7], keys: ["repair"] },
+  { id: "checks", name: "Safety Competency Check & Capstone", weeks: [3, 7], keys: ["exam"] },
+  { id: "grad", name: "Graduation", weeks: [9], keys: ["grad"] },
+  { id: "general", name: "Program-wide", weeks: [], keys: [], extra: [["Instructor handbook · Reimagined New Hire Training", "guide", "How the 9 weeks run, roles, policies"], ["Program overview slides", "slides", "Day 1 welcome deck · 22 slides"], ["Coaching conversations guide", "guide", "Catch-up, retake and exit conversations"]] }
+];
+const RESOURCE_LIB = COURSES.flatMap(c => [...c.keys.flatMap(k => MAT_LIB[k]), ...(c.extra || [])].map(([title, type, note], j) =>
+  ({ id: c.id + "-" + j, course: c.id, title, type, note, updated: ["Oct 12", "Sep 30", "Oct 28", "Nov 2", "Aug 19", "Oct 5"][(c.id.length + j) % 6] })));
+/* which course a program day belongs to */
+function courseOf(i) {
+  const w = Math.floor(i / 5) + 1, d = i % 5 + 1, ty = dayType(w, d).type;
+  if (w === 1) return "ladder"; if (w === 2) return "safety";
+  if (w === 3) return ty === "chk" ? "checks" : "fmd";
+  if (w === 4 || w === 5) return "install";
+  if (w === 6) return d === 1 ? "onboard" : "ride";
+  if (w === 7) return d === 1 ? "ladder" : d <= 3 ? "repair" : "checks";
+  if (w === 9 && d === 5) return "grad";
+  return "ride";
+}
