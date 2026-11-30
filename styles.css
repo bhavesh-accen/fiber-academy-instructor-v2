@@ -472,3 +472,59 @@ body:has(#fbpanel) .toasts{left:auto;right:400px;transform:none}
 @media (max-width:1200px){.reslay{grid-template-columns:1fr}.crsl{display:grid;grid-template-columns:1fr 1fr;gap:4px}.crsl .ct{grid-column:1/-1}.stats6{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:640px){.crsl{grid-template-columns:1fr}.ltot{grid-template-columns:1fr 1fr}}
 @media (max-width:640px){.mini{grid-template-columns:1fr 1fr}}
+/* ================= v12 additions ================= */
+.pill.tmp{font-size:9.5px;padding:1px 7px;letter-spacing:.2px;vertical-align:middle}
+.pill.hol{background:#fdf0f2;color:#a02a3a}
+.amb{color:#9a5b00}
+.notice.hol{background:repeating-linear-gradient(135deg,#fff 0 9px,#fdf3f4 9px 18px);color:#7a2330;border:1px solid #f6c9cf}
+.holhero{display:flex;gap:16px;align-items:center;background:linear-gradient(120deg,#fff 0%,#fdf3f4 100%);border-color:#f6c9cf}
+.holhero .hh-ic{width:58px;height:58px;border-radius:16px;background:#fde4e8;color:#a02a3a;display:grid;place-items:center;flex:none}
+.holhero .h2{margin:2px 0 4px}
+.sess.off{background:repeating-linear-gradient(135deg,#fff 0 9px,#fbf6f7 9px 18px);border-style:dashed}
+.v12g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.v12i{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:11px 12px;cursor:pointer;background:#fbfefd}
+.v12i:hover{border-color:#b5d3cd}
+.v12i b{display:block;font-size:13px;color:var(--navy)}
+.v12i span:not(.ico){font-size:12px;color:var(--mut)}
+.v12i .ico{flex:none}
+@media (max-width:900px){.v12g{grid-template-columns:1fr}}
+/* per-ride chips (trainee page, week detail) */
+.rwk{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--soft)}
+.rwk:first-of-type{border-top:none}
+.rwk .lbl{min-width:54px;padding-top:6px}
+.rchips{display:flex;flex-wrap:wrap;gap:6px}
+.rchip{display:flex;flex-direction:column;min-width:74px;padding:5px 9px;border-radius:9px;cursor:pointer;border:1px solid transparent;line-height:1.25}
+.rchip small{font-size:10px;font-weight:700;opacity:.85}
+.rchip b{font-size:12.5px}
+.rchip:hover{outline:2px solid var(--navy)}
+.rchip.g{background:#e7f6ef;color:#17694c}
+.rchip.r{background:#fdecec;color:#a72a2a}
+.rchip.p{background:#e8eef7;color:#33507d;border:1px dashed #8aa2c8}
+.rchip.po{background:#fff1d6;color:#8a5300;border:1px dashed #d9a53c}
+.rchip.ab{background:repeating-linear-gradient(135deg,#fde3e3 0 5px,#fbd2d2 5px 10px);color:#a72a2a}
+.rchip.cx,.rchip.ex{background:#eef2f1;color:#5a6b68}
+/* ride evaluation matrix */
+.heat .hc.rc{font-size:11px}
+.hc.rc.g{background:#34b38a}
+.hc.rc.r{background:#e06464}
+.hc.rc.p{background:#e8eef7;color:#33507d;border:1px dashed #8aa2c8}
+.hc.rc.po{background:#fff1d6;color:#8a5300;border:1px dashed #d9a53c}
+.hc.rc.ab{background:repeating-linear-gradient(135deg,#e06464 0 4px,#f08a8a 4px 8px)}
+.hc.rc.cx,.hc.rc.ex,.hc.cx{background:#dfe5e4;color:#55706b}
+.hc svg{width:12px;height:12px}
+.hgap{display:inline-flex;gap:3px;align-items:center;font-size:8.5px;font-weight:800;color:#a02a3a;background:#fdf0f2;border-radius:6px;padding:1px 5px;margin-bottom:2px;white-space:nowrap}
+.hgap svg{width:9px;height:9px}
+/* checkpoint states */
+.evres.na{background:#fff8ea;border-color:#f1dcae}
+.evres.r{background:#fdf1f1;border-color:#f6d5d5}
+.qitem2.na{background:#fffbf2}
+.finalnote{display:inline-flex;gap:6px;align-items:center;font-size:12px;font-weight:700;color:var(--mut)}
+.finalnote svg{width:12px;height:12px}
+.tr9.xrow{opacity:.72}
+.tr7.rp{grid-template-columns:minmax(0,1.3fr) minmax(0,1.1fr) 150px 110px}
+/* prototype bar · demo date */
+.dsel{display:inline-flex;align-items:center;gap:6px;color:#cfe7e2}
+.dsel svg{width:13px;height:13px}
+.dsel select{background:#143f3a;color:#fff;border:1px solid #2b5550;border-radius:999px;padding:5px 10px;font:inherit;font-weight:800;font-size:11.5px;cursor:pointer}
+@media (max-width:700px){.dsel{font-size:0}.dsel select{font-size:11px}}
+.wcard .kgrid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}

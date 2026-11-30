@@ -1,7 +1,11 @@
 /* ===== Fiber Academy · Instructor prototype · data =====
    Same 9-week Reimagined New Hire Training plan as the trainee portal.
    Instructor: Tomás Nguyen · Dallas Training Center.             */
-const TODAY = new Date(2026, 10, 10); // Tue, Nov 10 2026
+/* demo date — switch it from the prototype bar (Nov 10 default · Fri Nov 20 · Thanksgiving · Dec 30) */
+const DEMO_DATES = [["2026-11-10", "Tue, Nov 10 · normal day"], ["2026-11-20", "Fri, Nov 20 · Day 5 · graduation"], ["2026-11-26", "Thu, Nov 26 · Thanksgiving"], ["2026-12-30", "Wed, Dec 30 · after Christmas"]];
+const TODAY = (() => { let v = null; try { v = localStorage.getItem("fa-instructor-demo-date"); } catch (e) {} const ok = DEMO_DATES.some(d => d[0] === v); const [y, m, d] = (ok ? v : "2026-11-10").split("-").map(Number); return new Date(y, m - 1, d); })();
+/* values that come from configuration in the real portal (never hard-coded in screens) */
+const CONFIG = { attThreshold: 90, examPass: 80, pracPassAvg: 2.5, rideStandard: 3, retakesAllowed: 1, dayCloseTime: "5:00 PM", mentorDueDays: 1 };
 const HOLIDAYS = { "2026-07-03": "Independence Day (observed)", "2026-09-07": "Labor Day", "2026-11-26": "Thanksgiving", "2026-11-27": "Day after Thanksgiving", "2026-12-24": "Christmas Eve", "2026-12-25": "Christmas Day", "2027-01-01": "New Year's Day" };
 function iso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
 function buildPlan(start) {
@@ -53,8 +57,8 @@ const FEEDBACK_TEMPLATES = [
   ["Catch up today", "Hi {first}, you have {n} item(s) open from {day}. Please finish them before today's lab — I'll check in at the end of the day."],
   ["Great progress", "Nice work this week, {first}. You're on time with everything — keep it up."],
   ["Missed session", "Hi {first}, I didn't see you at {day}'s session. Let me know if something came up so we can plan a make-up."],
-  ["Retake booked", "Hi {first}, let's go through the exam together. Your retake opens tomorrow — review the lessons linked in your result first."],
-  ["Book a 1:1", "Hi {first}, let's have a quick 15-minute 1:1 to plan how to catch up. Pick a time that works for you."]
+  ["Retake booked", "Hi {first}, let's go through the exam together. Your retake opens on {next} — review the lessons linked in your result first."],
+  ["Ride follow-up", "Hi {first}, your mentor's evaluation from {day}'s ride flagged a few criteria below standard. Let's go over them before your next ride."]
 ];
 /* ---- instructor + cohorts (seeded demo data) ---- */
 const ME = { name: "Tomás Nguyen", ini: "TN", role: "Instructor", site: "Dallas Training Center" };
@@ -121,9 +125,9 @@ const EXAM_SECTIONS = { scc: ["Electrical safety", "Gloves, blankets & FVD", "PP
 
 /* ================= Evaluations =================
    Two separate kinds, never mixed:
-   · Program checkpoints — validate what was learnt in the courses (practicals + exams)
-   · Ride-along evaluations — the field sessions with a mentor, rated on the RIDE criteria
-   Every evaluation is scored by the instructor on FIXED parameters before anything is released. */
+   · Program checkpoints — the INSTRUCTOR rates fixed parameters and releases (practicals + exams)
+   · Ride-along evaluations — the MENTOR evaluates EVERY ride on the RIDE criteria and submits it.
+     The instructor only views them (scores stay hidden until the mentor submits). */
 const SCALE = {
   4: ["Not yet", "Developing", "Proficient", "Exceeds"],
   5: ["Unsafe / not done", "Needs work", "Meets standard", "Strong", "Excellent"]
@@ -140,14 +144,13 @@ const EVALS = [
     params: [["Short answer · install process", "Explains the Expert Path install steps in order"], ["Short answer · test results", "Reads TRUE Fiber / LSBBT results and names the fault"], ["Short answer · repair diagnosis", "Diagnoses a repair scenario and picks the right fix"]] },
   { k: "prac", group: "prog", i: 34, kind: "prac", scale: 4, title: "Capstone · practical", short: "Capstone practical", course: "Expert Path Install & Repair",
     input: "Observed by you in the install lab", rule: "Pass = no parameter at 1 (Not yet) and an average of 2.5 or more.",
-    params: [["Safety & site setup", "PPE, voltage test, work-area protection before starting"], ["Drop placement & workmanship", "Neat, secure drop that follows the standard"], ["Connectorization", "Scopes, cleans and connects fiber correctly first time"], ["Test & turn-up", "Runs the tests, reads results and activates service"], ["Documentation & closeout", "Completes job notes, photos and closeout in the tools"], ["Customer interaction", "Greets, explains the work and hands over clearly"]] },
-  { k: "r3", group: "ride", i: 14, wk: 3, kind: "ride", scale: 5, title: "Ride-along evaluation · Week 3", short: "Ride W3", rides: [10, 11, 12, 14], course: "Field Mentor Dispatch" },
-  { k: "r6", group: "ride", i: 28, wk: 6, kind: "ride", scale: 5, title: "Ride-along evaluation · Week 6", short: "Ride W6", rides: [26, 27], course: "New Hire Dispatch & Field Mentor Ride" },
-  { k: "r8", group: "ride", i: 38, wk: 8, kind: "ride", scale: 5, title: "Ride-along evaluation · Week 8", short: "Ride W8", rides: [35, 36, 37], course: "New Hire Dispatch & Field Mentor Ride" },
-  { k: "r9", group: "ride", i: 43, wk: 9, kind: "ride", scale: 5, title: "Ride-along evaluation · Week 9", short: "Ride W9", rides: [40, 41, 42], course: "New Hire Dispatch & Field Mentor Ride" }
+    params: [["Safety & site setup", "PPE, voltage test, work-area protection before starting"], ["Drop placement & workmanship", "Neat, secure drop that follows the standard"], ["Connectorization", "Scopes, cleans and connects fiber correctly first time"], ["Test & turn-up", "Runs the tests, reads results and activates service"], ["Documentation & closeout", "Completes job notes, photos and closeout in the tools"], ["Customer interaction", "Greets, explains the work and hands over clearly"]] }
 ];
 const RIDE_DESC = ["PPE on, voltage test done, work area protected", "Introduces self, explains the visit, respectful", "Drop routed and secured to standard", "ONT mounted, powered and activated", "Tests run and job notes / photos complete", "Site left clean; customer walked through", "Asks the mentor at the right moments", "Keeps to the job time without cutting corners"];
-EVALS.filter(e => e.group === "ride").forEach(e => { e.params = RIDE_CRITERIA.map((n, j) => [n, RIDE_DESC[j]]); e.input = "Your mentor's ratings from each ride arrive pre-filled — confirm or adjust them"; e.rule = "Pass = average 3 or more and no criterion at 1."; });
+const RIDE_RULE = "Meets standard = average 3 or more and no criterion at 1. Every ride is evaluated by the mentor.";
+/* L1 feedback (trainee survey) is collected on the ride-review days — separate from ride evaluations */
+const L1_POINTS = [{ k: "l6", wk: 6, i: 28 }, { k: "l8", wk: 8, i: 38 }, { k: "l9", wk: 9, i: 43 }];
+const RIDE_CANCEL = ["Mentor's truck out of service", "Severe weather", "Customer cancelled the jobs"];
 /* ---- trainee exits (left the program before graduating) ---- */
 const EXIT_REASONS = [
   ["Accepted another job", "Voluntary"], ["Personal / family reasons", "Voluntary"], ["Not a fit for field work", "Voluntary"], ["Relocation", "Voluntary"],
@@ -192,14 +195,6 @@ function materialsFor(i) {
   if (/Install/.test(lab) || w === 4 || w === 5) return MAT_LIB.inst;
   return [["Week " + w + " facilitator notes", "guide", "Self-paced day — check-in prompts"]];
 }
-/* what mentors changed in the ride-along records (instructor sees these, mentors own rides) */
-const MENTOR_ACTIONS = [
-  ["logged", "Logged the ride: {h}h, {j} jobs"],
-  ["rated", "Rated {c}: {a} → {b}"],
-  ["note", "Added a note: “{n}”"],
-  ["submit", "Submitted the Week {w} ride-along evaluation"],
-  ["att", "Marked the ride as {att}"]
-];
 /* ================= v10 additions ================= */
 const MOVE_REASONS = ["Missed days (medical / personal)", "Needs to repeat a block", "Checkpoint not passed — retake with a later cohort", "Schedule or location change", "Other"];
 /* cohorts at other locations that you're not assigned to (yet) — you can switch to or cover them */
