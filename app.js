@@ -110,9 +110,9 @@ const COH = COHORTS.map(c => {
 const ALLC = () => COH, cohOf = id => COH.find(c => c.id === id);
 const ALLT = () => COH.flatMap(c => c.trainees), tr = id => ALLT().find(t => t.id === id);
 /* ---------- state ---------- */
-const KEY = "fa-instructor-v12-" + iso(TODAY);
+const KEY = "fa-instructor-v13-" + iso(TODAY);
 function fresh() { return { coh: "FF-DAL-2611", tf: "all", tday: "all", tq: "", sort: "today", page: 1, sel: {}, drawer: null, range: "10", att: {}, attLocked: {}, rel: {}, ov: {}, done: {}, sent: [],
-  cf: "alert", csel: null, cal: { y: 2026, m: 10 }, efilter: "exam", notifs: 3, cst: {}, archived: {}, grad: {}, ext: {}, imports: [], ctab: "overview", ins: "all", tw: {}, texp: {}, atab: "today", ktab: "exam", l1rem: {}, ev: {}, mk: {}, mrem: {}, rsel: null, etab: {}, ek: "", exit: {}, xf: "all", mgr: {}, mseen: {}, rfb: {}, rtab: "updates", wk: {}, wsel: {}, move: {}, cover: {}, coverMine: {}, rcourse: "", gtab: "grad", stab: "cal", itab: "ins", rtopic: "all", rweek: 0, rq: "", rtype: "all",
+  cf: "alert", csel: null, cal: { y: 2026, m: 10 }, efilter: "exam", notifs: 3, cst: {}, archived: {}, grad: {}, ext: {}, imports: [], ctab: "overview", ins: "all", tw: {}, texp: {}, atab: "today", ktab: "exam", l1rem: {}, ev: {}, mk: {}, mrem: {}, rsel: null, etab: {}, ek: "", exit: {}, xf: "all", mgr: {}, mseen: {}, rfb: {}, rtab: "updates", wk: {}, wsel: {}, move: {}, cover: {}, coverMine: {}, rcourse: "", gtab: "grad", cfl: "all", cq: "", cloc: "all", csort: "grad", hpage: 1, hyear: "all", gf: "all", greq: -1, gq: "", rf: "all", rsort: "status", stab: "cal", itab: "ins", rtopic: "all", rweek: 0, rq: "", rtype: "all",
   auto: { prefill: true, attremind: true, noact: true, evremind: true, mgrsend: true, nudge: true, weekly: true, grad: false, archive: true } }; }
 let S; try { S = JSON.parse(localStorage.getItem(KEY)) || fresh(); if (!S.auto || !S.texp || !S.ev || !S.exit || !S.mseen || !S.cover || !S.mk || !S.mrem) S = fresh(); } catch (e) { S = fresh(); }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -190,7 +190,6 @@ const rtip = x => x.kind === "ride" ? (x.sub ? `Evaluated · avg ${x.avg.toFixed
 const RLEG = `<div class="lg" style="margin-top:10px"><span><i style="background:#34b38a"></i>Meets standard</span><span><i style="background:#e06464"></i>Below standard</span><span><i style="background:#e8eef7;border:1px dashed #8aa2c8"></i>With mentor</span><span><i style="background:#fff1d6;border:1px dashed #d9a53c"></i>Overdue</span><span><i style="background:repeating-linear-gradient(135deg,#e06464 0 3px,#f08a8a 3px 6px)"></i>Absent</span><span><i style="background:#eef2f1"></i>Cancelled / excused</span></div>`;
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const dueTxt = x => x.overdue ? `due ${fs(x.dueDate)} · ${plural(x.overdue, "training day")} overdue` : `due ${fs(x.dueDate)}${same(x.dueDate, TODAY) ? " (today)" : ""}`;
-const signed = t => ov(t).sign !== undefined ? ov(t).sign : t.sign;
 const attAt = (t, i) => (ov(t).att || {})[i] || t.days[i].att;
 const attOf = t => S.att[t.id] || (S.auto.prefill ? "P" : "?");
 const attSrc = t => S.att[t.id] ? "you" : S.auto.prefill ? "default" : "";
@@ -207,8 +206,7 @@ function reqs(t) {
     ["Climb practical & Safety Competency Check passed", at(13, () => evPass(t, "climb") === true && evPass(t, "scc") === true), `Climb ${st("climb")} · Safety check ${st("scc")}${score(t, "scc") != null ? " (" + examBest(t, "scc") + "%)" : ""}`],
     ["Capstone passed (written + practical)", at(34, () => evPass(t, "cap") === true && evPass(t, "prac") === true), c.ci <= 33 ? "Week 7 · Days 4–5" : `Written ${st("cap")} · practical ${st("prac")}`],
     ["Every ride evaluated by the mentor", c.ci >= 44 ? rs.pend.length === 0 : null, rideTxt],
-    [`Attendance ≥ ${CONFIG.attThreshold}%`, c.ci >= 44 ? s.attPct != null && s.attPct >= CONFIG.attThreshold : null, `${s.attPct == null ? "—" : pctS(s.attPct)} · ${s.abs} absent`],
-    ["Mentor sign-off", c.ci >= 44 ? signed(t) : null, signed(t) ? `Signed by ${c.mentor}` : c.ci >= 44 ? "Waiting for " + c.mentor : "After Week 9"]
+    [`Attendance ≥ ${CONFIG.attThreshold}%`, c.ci >= 44 ? s.attPct != null && s.attPct >= CONFIG.attThreshold : null, `${s.attPct == null ? "—" : pctS(s.attPct)} · ${s.abs} absent`]
   ];
 }
 const ready = t => reqs(t).every(r => r[1] === true);
@@ -327,8 +325,17 @@ const KD = {
   "Below standard": "Submitted ride evaluations with an average under 3 or any criterion at 1.",
   "Projected graduates": "On course to graduate on time if nothing changes.",
   "Graduated": "Completed every requirement and received a certificate.",
-  "Ready to graduate": "Meet all six requirements, including every ride evaluated and mentor sign-off.",
-  "Not ready": "Missing at least one requirement — hover ✕ to see which.",
+  "Ready to graduate": "Meet all five requirements, including every ride evaluated by the mentor.",
+  "Active cohorts": "In training — led or covered by you. Click to list only these.",
+  "Graduating soon": "In Week 9 — graduation within the next 5 training days.",
+  "Needs attention": "Under 80% projected to graduate, attendance under the threshold, or 4+ trainees behind.",
+  "Ready to archive": "Graduated and closed, not archived yet. Archive to clear them from daily views.",
+  "Archived": "Read-only history — kept for reports and comparison.",
+  "Moved / extended": "Continuing with a later cohort or on a catch-up plan.",
+  "Exited": "Left the program before graduating; access deactivated.",
+  "On course": "Nothing failed so far — the rest of the checks open later in the program.",
+  "Something to fix": "At least one requirement already not met — see What's left.",
+  "Not ready": "Missing at least one requirement — What's left shows the next step.",
   "Extended": "No suitable later cohort — continuing on a catch-up (extension) plan.",
   "Exits": "Trainees who left before graduating; their access is deactivated.",
   "Attrition rate": "Share of enrolled trainees who left the program.",
@@ -368,7 +375,7 @@ function crumbs(p) { return `<div class="bc">${p.map(([h, t], i) => (i ? '<span 
 function vFlow() {
   const d = ["Today's status for every trainee first", "Daily status board, list and progress grid", "Full 9-week journey, scores, attendance", "One pass: everyone starts as Present", "Automatic alerts with ready-to-send messages", "Rate fixed parameters, then release; sent to managers", "Mentor evaluates every ride — you view and follow up", "End-of-week card, shared with managers", "Your cohorts; cover another one for a few days", "Graduate, move to another cohort, or record an exit", "Calendar of your sessions + the 9-week plan", "Every programme material, with or without a cohort", "Cohort comparison, trends and auto-drafted reports", "Bulk uploads and automations"];
   return `<div class="hd"><div><div class="h1">Fiber Academy · instructor prototype</div><div class="sub">${ME.name} · ${ME.site} · ${activeC().length} active cohorts (${activeC().reduce((a, c) => a + c.trainees.length, 0)} trainees), 1 completed, 1 archived · Today is <b>${fd(TODAY)}</b>.</div></div><div class="r">${btn(ic("play") + "Start walkthrough", "go", 'data-to="#/today"')}</div></div>
-<div class="notice t">${ic("bolt")}<span><b>Daily status up front, full history on drill-down.</b> Progress, lateness and alerts are calculated from lesson activity; attendance takes one pass (everyone starts as Present); exam scores, attendance sheets and sign-offs can be bulk-uploaded. Ride evaluations come only from the mentor.</span></div>
+<div class="notice t">${ic("bolt")}<span><b>Daily status up front, full history on drill-down.</b> Progress, lateness and alerts are calculated from lesson activity; attendance takes one pass (everyone starts as Present); exam scores and attendance sheets can be bulk-uploaded. Ride evaluations come only from the mentor.</span></div>
 <div class="c v12">${ct("bolt", "What's new in v12", `<span class="m small">Switch the demo date in the bar at the bottom to see each case</span>`)}<div class="v12g">${[
   ["ride", "Every ride is evaluated by the mentor", "No weekly windows, no minimum number of rides. You only view — scores appear once the mentor submits.", "#/rides"],
   ["cal", "Holidays & weekends", "Thanksgiving / Christmas show a no-training state with the resume date. Try <b>Thu, Nov 26</b>.", "#/today"],
@@ -401,7 +408,7 @@ function vToday() {
   const pP = pendingN("prog"), pR = unseenN(), al = openAlerts(), noAtt = scopeC().filter(x => live(x) && isActive(x) && !S.attLocked[x.id]), offC = scopeC().filter(x => x.off && isActive(x));
   const overR = scopeC().filter(isActive).flatMap(x => inC(x).flatMap(t => rideSum(t).over));
   const acts = [];
-  activeC().filter(x => x.ci === 44).forEach(x => acts.push(["cap", `${x.id} graduates today`, `${x.trainees.filter(ready).length} of ${x.trainees.length} meet every requirement · ${x.trainees.filter(t => !signed(t)).length} mentor sign-offs missing`, btn(ic("cap") + "Open graduation", "go", `data-to="#/graduation" data-gc="${x.id}"`, "xs"), false]));
+  activeC().filter(x => x.ci === 44).forEach(x => acts.push(["cap", `${x.id} graduates today`, `${x.trainees.filter(ready).length} of ${x.trainees.length} meet every requirement · see the checklist for what's blocking the rest`, btn(ic("cap") + "Open graduation", "go", `data-to="#/graduation" data-gc="${x.id}"`, "xs"), false]));
   if (noAtt.length) acts.push(["badge", `Attendance not taken yet · ${noAtt.map(x => x.id).join(", ")}`, S.auto.prefill ? "Everyone starts as Present — mark anyone late, absent or excused, then confirm. Takes under a minute." : "Mark each trainee present, late, absent or excused, then confirm.", btn("Take attendance", "go", 'data-to="#/attendance"', "xs"), true]);
   if (pP) acts.push(["shield", `${pP} program checkpoint evaluation${pP > 1 ? "s" : ""} to complete`, "Practicals and exams waiting for your ratings on the fixed parameters. Nothing is released until you submit.", btn("Evaluate", "go", 'data-to="#/checkpoints"', "xs"), false]);
   if (pR) acts.push(["ride", `${pR} new mentor update${pR > 1 ? "s" : ""} on ride-alongs`, "Rides logged and ride evaluations submitted by mentors. Review and follow up with trainees where needed.", btn("Review", "go", 'data-to="#/rides"', "xs"), false]);
@@ -542,8 +549,7 @@ ${locked ? "" : `<div class="notice t" style="margin-bottom:12px">${ic("badge")}
 /* ---- Bulk upload & automations ---- */
 const UPT = {
   scores: { title: "Exam scores", icon: "shield", desc: "Safety Competency Check or Capstone written scores from a paper sitting, make-up or MS Forms export. Attempt 2 = retake; it puts the trainee back in your queue.", cols: ["trainee_id", "employee_id", "trainee_name", "checkpoint", "score", "attempt"] },
-  att: { title: "Attendance sheet", icon: "badge", desc: "A paper sign-in sheet or spreadsheet for any training day — handy for back-filling past days.", cols: ["trainee_id", "employee_id", "trainee_name", "date", "status"] },
-  sign: { title: "Mentor sign-offs", icon: "okc", desc: "Final mentor sign-off for graduation, collected from the field.", cols: ["trainee_id", "employee_id", "trainee_name", "signed", "note"] }
+  att: { title: "Attendance sheet", icon: "badge", desc: "A paper sign-in sheet or spreadsheet for any training day — handy for back-filling past days.", cols: ["trainee_id", "employee_id", "trainee_name", "date", "status"] }
 };
 const AUTOS = [
   ["prefill", "Start each day's attendance with everyone Present", "You only change the few who are late, absent or excused, then confirm.", "On for all cohorts"],
@@ -560,7 +566,7 @@ function vUploads() {
   const tiles = Object.entries(UPT).map(([k, u]) => `<div class="c utile"><span class="ico">${ic(u.icon)}</span><b>${u.title}</b><p class="sub">${u.desc}</p><div style="display:flex;gap:8px;margin-top:auto;padding-top:12px">${btn(ic("up") + "Upload", "upload", `data-t="${k}"`, "xs")}${btn(ic("dl") + "Template", "tpl", `data-t="${k}"`, "xs gh")}</div></div>`).join("");
   const hist = S.imports.slice().reverse().map(h => `<div class="row"><span class="ico">${ic(UPT[h.type].icon)}</span><div class="rm"><b>${UPT[h.type].title} · ${esc(h.file)}</b><span>${h.coh} · ${h.when} · ${h.rows} rows</span></div>${pill("g", h.ok + " applied")}${h.err ? pill("r", h.err + " skipped") : ""}</div>`).join("") || '<div class="empty">No uploads yet. Try one above — use the sample file if you don\'t have one.</div>';
   return `<div class="hd"><div><div class="h1">Uploads &amp; automation</div><div class="sub">Load results in one go instead of typing them in, and let routine work run on its own.</div></div></div>
-<div class="g g4">${tiles}</div>
+<div class="g g2">${tiles}</div>
 <div class="note"><b>Ride evaluations aren't uploaded here</b> — mentors submit one for every ride in their own portal. <b>How uploads work:</b> download the template (it's pre-filled with your cohort's roster), fill in the scores, upload the CSV. You'll see a preview with every row checked — unknown trainees, out-of-range scores and duplicates are skipped — before anything is saved.</div>
 <div class="c">${ct("refresh", "Upload history")}<div class="rows">${hist}</div></div>
 <div class="c">${ct("gear", "Automations", `<span class="m small">${Object.values(S.auto).filter(Boolean).length} of ${AUTOS.length} on</span>`)}<div class="rows">${AUTOS.map(([k, t, d, last]) => `<div class="row"><span class="ico">${ic("bolt")}</span><div class="rm"><b>${t}</b><span>${d}</span><span class="small" style="display:block;color:var(--deep);font-weight:700;margin-top:2px">${S.auto[k] ? last.replace("Off", "On") : "Off"}</span></div><span class="sw ${S.auto[k] ? "on" : ""}" data-act="auto" data-k="${k}"><i></i></span></div>`).join("")}</div></div>`;
@@ -604,8 +610,6 @@ function validate() {
       if (i === -2) res.err = "Date not recognised"; else if (i < 0) res.err = "Not a training day"; else if (i > c.ci) res.err = "Date is in the future"; else if (!st) res.err = "Status must be P/L/A/E"; else if (seen[key]) res.err = "Duplicate row";
       else { res.ok = true; res.i = i; res.st = st; const old = i === c.ci ? attOf(t) : attAt(t, i); if (old !== st && old !== "?") res.warn = `Changes ${old} → ${st}`; }
       seen[key] = 1; }
-    if (U.type === "sign") { const v = g("signed").toLowerCase(), b = ["y", "yes", "true", "1"].includes(v) ? true : ["n", "no", "false", "0"].includes(v) ? false : null;
-      res.val = v || "—"; if (b == null) res.err = "Signed must be Y or N"; else if (seen[t.id]) res.err = "Duplicate row"; else { res.ok = true; res.b = b; if (!b) res.warn = "Not signed"; } seen[t.id] = 1; }
     out.push(res); });
   U.v = out;
 }
@@ -614,7 +618,7 @@ function template(type, cid, sample) {
   c.trainees.forEach(t => { const base = [t.id, idOf(t), t.name];
     if (type === "scores") rows.push([...base, U && U.cp === "cap" ? "Capstone" : "SCC", sample ? 62 + Math.floor(R() * 38) : "", 1]);
     if (type === "att") rows.push([...base, iso(c.fin ? c.plan[44] : TODAY), sample ? (R() < .82 ? "P" : R() < .5 ? "L" : "A") : ""]);
-    if (type === "sign") rows.push([...base, sample ? (R() < .9 ? "Y" : "N") : "", ""]); });
+    });
   if (sample) { rows.push(["", "", "Jamie Unknown", ...rows[1].slice(3)]); rows.push(rows[2].slice()); if (type === "scores") rows[3][4] = 104; }
   return rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\r\n");
 }
@@ -635,7 +639,9 @@ function vCoaching() {
 <div><div class="seg">${segs}</div></div><div class="c inbox"><div class="ilist">${items}</div>${f === "sent" ? '<div class="cdet"><div class="note">Your sent messages, newest first. Trainees see them under <b>Coaching &amp; Feedback</b> in their portal.</div></div>' : det || '<div class="cdet"><div class="empty">Select an alert.</div></div>'}</div>`;
 }
 /* ---- metrics shared by Insights + Cohort pages ---- */
-function metrics(c) {
+let MCACHE = new Map();
+function metrics(c) { if (!MCACHE.has(c.id)) MCACHE.set(c.id, metrics0(c)); return MCACHE.get(c.id); }
+function metrics0(c) {
   const ts = inC(c), st = ts.map(stat), rel = (k) => ts.filter(t => score(t, k) != null);
   const scc = rel("scc").map(t => score(t, "scc")), cap = rel("cap").map(t => score(t, "cap")), rides = ts.flatMap(t => rideSum(t).sub.map(x => x.avg));
   const exits = c.trainees.filter(exitOf).length, grads = ts.filter(t => life(t) === "grad").length, ext = ts.filter(t => life(t) === "ext").length, moved = c.trainees.filter(t => S.move[t.id]).length;
@@ -644,14 +650,24 @@ function metrics(c) {
 }
 const weekOn = (c, w) => { const idx = [0, 1, 2, 3, 4].map(j => (w - 1) * 5 + j).filter(i => i < c.ci); if (!idx.length) return null; return Math.round(avg(c.trainees.map(t => pct(idx.filter(i => ["d", "f", "k"].includes(t.days[i].st)).length, idx.length)))); };
 const LC = ["#0f766e", "#2b6cb0", "#b45309", "#7c3aed", "#be185d", "#64748b"];
-function lineChart(cs) {
-  const W = 640, H = 210, px = 34, py = 18, x = i => px + i * (W - px - 10) / 8, y = v => H - py - (v - 50) / 50 * (H - py * 2);
+/* on-time by week: up to 6 cohort lines + the range (band) and average (dashed) of finished cohorts as the benchmark —
+   stays readable no matter how many completed / archived cohorts there are */
+function lineChart(cs, bench) {
+  bench = (bench || []).filter(c => !cs.includes(c));
+  const vals = [...cs.slice(0, 6), ...bench].flatMap(c => [...Array(9).keys()].map(k => weekOn(c, k + 1))).filter(v => v != null), lo0 = Math.max(0, Math.min(80, Math.floor(((vals.length ? Math.min(...vals) : 50) - 3) / 10) * 10));
+  const W = 640, H = 210, px = 34, py = 18, x = i => px + i * (W - px - 10) / 8, y = v => H - py - (v - lo0) / (100 - lo0) * (H - py * 2), cl = v => Math.max(lo0, Math.min(100, v));
   let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" style="display:block">`;
-  [50, 75, 100].forEach(v => s += `<line x1="${px}" x2="${W - 10}" y1="${y(v)}" y2="${y(v)}" stroke="#e1eae8" stroke-dasharray="3 4"/><text x="${px - 6}" y="${y(v) + 4}" font-size="10" text-anchor="end" fill="#5a6b68">${v}%</text>`);
+  [lo0, Math.round((lo0 + 100) / 2), 100].forEach(v => s += `<line x1="${px}" x2="${W - 10}" y1="${y(v)}" y2="${y(v)}" stroke="#e1eae8" stroke-dasharray="3 4"/><text x="${px - 6}" y="${y(v) + 4}" font-size="10" text-anchor="end" fill="#5a6b68">${v}%</text>`);
   for (let w = 1; w <= 9; w++) s += `<text x="${x(w - 1)}" y="${H - 2}" font-size="10" text-anchor="middle" fill="#5a6b68" font-weight="700">W${w}</text>`;
-  cs.forEach(c => { const col = LC[COH.indexOf(c)], pts = []; for (let w = 1; w <= 9; w++) { const v = weekOn(c, w); if (v != null) pts.push([x(w - 1), y(Math.max(50, v))]); }
+  if (bench.length) {
+    const wk = Array.from({ length: 9 }, (_, k) => bench.map(c => weekOn(c, k + 1)).filter(v => v != null)), idx = [...Array(9).keys()].filter(k => wk[k].length);
+    const lo = wk.map(a => a.length ? Math.min(...a) : null), hi = wk.map(a => a.length ? Math.max(...a) : null), av_ = wk.map(a => a.length ? avg(a) : null);
+    if (idx.length > 1) s += `<polygon points="${idx.map(k => x(k) + "," + y(cl(hi[k]))).join(" ")} ${idx.slice().reverse().map(k => x(k) + "," + y(cl(lo[k]))).join(" ")}" fill="#dfe8e6" opacity=".8"/><polyline points="${idx.map(k => x(k) + "," + y(cl(av_[k]))).join(" ")}" fill="none" stroke="#7f918e" stroke-width="2" stroke-dasharray="5 4"/>`;
+  }
+  const show = cs.slice(0, 6);
+  show.forEach((c, j) => { const col = LC[j], pts = []; for (let w = 1; w <= 9; w++) { const v = weekOn(c, w); if (v != null) pts.push([x(w - 1), y(cl(v))]); }
     if (pts.length > 1) s += `<polyline points="${pts.map(p => p.join(",")).join(" ")}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round"/>`; pts.forEach(p => s += `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="${col}"/>`); });
-  return s + "</svg>" + `<div class="lg" style="margin-top:6px">${cs.map(c => `<span><i style="background:${LC[COH.indexOf(c)]}"></i>${c.id}${cst(c) !== "active" ? " (" + cst(c) + ")" : ""}</span>`).join("")}</div>`;
+  return s + "</svg>" + `<div class="lg" style="margin-top:6px">${show.map((c, j) => `<span><i style="background:${LC[j]}"></i>${c.id}</span>`).join("")}${cs.length > 6 ? `<span class="m">+${cs.length - 6} more — pick one cohort in the top bar to compare it alone</span>` : ""}${bench.length ? `<span><i style="background:#dfe8e6;border:1px dashed #7f918e"></i>Range of ${plural(bench.length, "finished cohort")} · dashed = average</span>` : ""}</div>`;
 }
 function struggle(cs) {
   const out = [];
@@ -671,59 +687,174 @@ function vInsights() {
   const mx = Math.max(10, ...wa);
   return `<div class="hd"><div><div class="h1">Insights</div><div class="sub">${S.coh === "ALL" ? "All active cohorts" : S.coh} compared against every cohort you've taught, including completed and archived ones.</div></div><div class="r">${btn(ic("dl") + "Export", "csv", "", "gh")}</div></div>
 <div class="c">${ct("layers", "Cohort comparison", `<span class="m small">Highlighted = current view · click a row to open</span>`)}<div class="tw2"><table class="cmp"><tr><th>Cohort</th><th>Trainees</th><th>Complete</th><th>Attendance</th><th>Safety check</th><th>Capstone</th><th>Ride avg</th><th>Outcome</th></tr>${rows}</table></div>${defs(["ontime", "att", "scc", "cap", "ride", "outcome"])}</div>
-<div class="g g2"><div class="c">${ct("trend", "On-time completion by week")}<p class="sub" style="margin:-6px 0 8px">For each week, the share of that week's lessons that trainees finished on their planned day.</p>${lineChart(myC().filter(c => cs.includes(c) || cst(c) !== "active"))}<p class="m small">Completed and archived cohorts are your benchmark: a dip in the same week usually means the content, not the cohort.</p></div>
+<div class="g g2"><div class="c">${ct("trend", "On-time completion by week")}<p class="sub" style="margin:-6px 0 8px">For each week, the share of that week's lessons that trainees finished on their planned day.</p>${lineChart(cs, myC().filter(c => cst(c) !== "active"))}<p class="m small">Completed and archived cohorts are your benchmark: a dip in the same week usually means the content, not the cohort.</p></div>
 <div class="c">${ct("warn", "Early warnings", `<span class="m small">${early.length} trainee${early.length === 1 ? "" : "s"}</span>`)}<p class="sub" style="margin:-6px 0 8px">Trainees showing signs of slipping before they fall behind.</p><div class="rows">${early.map(([t, s]) => `<div class="row clk" data-act="go" data-to="#/trainee/${t.id}">${av(t.name, 30)}<div class="rm"><b>${t.name} <span class="m small" style="font-weight:600">· ${t.cohort}</span></b><div class="chips" style="margin-top:4px">${s.warn.map(w => `<span class="pill a">${w}</span>`).join("")}</div></div>${btn(ic("send"), "msg1", `data-id="${t.id}"`, "xs gh")}</div>`).join("") || '<div class="empty">No early warnings.</div>'}</div><p class="m small" style="margin-top:8px">Signals: attendance under the configured threshold, 2+ absences in 10 days, on-time rate dropping 25+ points, checkpoint below pass, last 2 rides below standard, no activity today.</p></div></div>
 <div class="g g3"><div class="c">${ct("bulb", "Where trainees struggle", `<span class="m small">all cohorts</span>`)}<p class="sub" style="margin:-6px 0 8px">Training days where the most trainees fell behind (not complete).</p><div class="rows">${sp.map(([i, p, n]) => `<div class="row"><div class="rm"><b>${WDi(i)} · ${dTitle(i)}</b><span>${p}% fell behind (not complete) · ${n} trainees · ${dItems(i)} items</span></div><div style="width:70px">${bar(p, p > 25 ? "r" : "a")}</div></div>`).join("")}</div><div class="note" style="margin-top:10px"><b>Tip:</b> ${sp[0] ? `${WDi(sp[0][0])} has ${dItems(sp[0][0])} self-paced items — consider spreading them over two days or opening them a day early.` : ""}</div></div>
 <div class="c">${ct("badge", "Late or absent by weekday")}<p class="sub" style="margin:-6px 0 4px">Share of attendance marks on each weekday that were late or absent.</p><div class="hist">${["Mon", "Tue", "Wed", "Thu", "Fri"].map((d, k) => `<div><b>${wa[k]}%</b><i style="height:${Math.max(4, wa[k] / mx * 110)}px;background:${wa[k] === Math.max(...wa) ? "#d98a00" : "#8fd3c8"}"></i><span>${d}</span></div>`).join("")}</div><p class="m small" style="margin-top:8px">${["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"][wa.indexOf(Math.max(...wa))]}s have the most late arrivals and absences.</p></div>
 <div class="c">${ct("shield", "Safety check score spread")}<p class="sub" style="margin:-6px 0 4px">How many trainees scored in each range. Red bars are below the 80% pass mark.</p>${sccV.length ? hist(sccV) + `<p class="m small" style="margin-top:8px">${sccV.length} scores · first-attempt pass ${pct(sccV.filter(v => v >= 80).length, sccV.length)}%</p>` : '<div class="empty">No scores yet in this view.</div>'}</div></div>
 <div class="c">${ct("star", "Doing great — worth a shout-out")}<div class="chips">${top.map(([t, s]) => `<span class="person" data-act="go" data-to="#/trainee/${t.id}">${av(t.name, 26)}<b>${t.name}</b><span class="m small">${s.ontime}% complete · ${pctS(s.attPct)} att.</span></span>`).join("") || '<span class="m">—</span>'}</div></div>`;
 }
-/* ---- Cohorts ---- */
+/* ---- Cohorts (built for 10–15 active cohorts and many more completed / archived) ---- */
+const cHealth = c => { if (cst(c) !== "active") return []; const m = metrics(c), why = []; if (m.n && m.proj / m.n < .8) why.push(`${m.proj} of ${m.n} projected to graduate`); if (m.att < CONFIG.attThreshold) why.push(`attendance ${m.att}%`); if (m.behind >= 4) why.push(`${m.behind} trainees behind`); return why; };
+const needsAttn = c => cHealth(c).length > 0;
+const gradSoon = c => cst(c) === "active" && c.ci >= 40;
+const tDaysLeft = c => Math.max(0, 44 - c.ci);
+/* trainee status mix as one stacked bar */
+function statusMix(c) {
+  const fin = cst(c) !== "active", ts = c.trainees, N = ts.length || 1;
+  const parts = fin ? [["g", ts.filter(t => life(t) === "grad").length, "graduated"], ["x", ts.filter(t => ["ext", "moved"].includes(life(t))).length, "moved / extended"], ["r", ts.filter(t => life(t) === "exit").length, "exited"]]
+    : (() => { const st = inC(c).map(stat); return [["g", st.filter(s => s.status === "ok").length, "on track"], ["a", st.filter(s => s.status === "risk").length, "at risk"], ["r", st.filter(s => s.status === "behind").length, "behind"], ["x", ts.length - st.length, "exited / moved"]]; })();
+  return { bar: `<div class="stk">${parts.map(([k, n]) => n ? `<i class="${k}" style="width:${n / N * 100}%"></i>` : "").join("")}</div>`, txt: parts.filter(p => p[1]).map(([, n, l]) => `${n} ${l}`).join(" · ") };
+}
 function cCard(c) {
-  const m = metrics(c), s = cst(c), gToday = s === "active" && c.ci === 44;
-  const acts = s === "active" ? btn("Open", "go", `data-to="#/cohort/${c.id}"`, "xs gh") + (c.ci >= 40 ? btn(ic("cap") + "Graduation", "go", `data-to="#/graduation" data-gc="${c.id}"`, "xs") : "") : s === "completed" ? btn("Open", "go", `data-to="#/cohort/${c.id}"`, "xs gh") + btn(ic("archive") + "Archive", "archive", `data-c="${c.id}"`, "xs") : btn("View", "go", `data-to="#/cohort/${c.id}"`, "xs gh") + btn("Restore", "restore", `data-c="${c.id}"`, "xs gh");
-  return `<div class="c ccard ${s}"><div style="display:flex;align-items:center;gap:8px"><b class="h2" style="font-size:16px">${c.id}</b>${pill(s === "active" ? (gToday ? "g" : "t") : s === "completed" ? "g" : "x", gToday ? "Graduates today" : s === "active" ? WD(c.cw, c.cd) : s === "completed" ? "Graduated " + c.gradDate : "Archived " + archivedOn(c))}</div>
-<div class="m small" style="margin-top:2px">${c.site} · mentor ${c.mentor} · ${fs(c.start)} – ${c.gradDate}</div>${covering(c) ? `<div class="covtag">${ic("users")}Covering for ${c.lead} · ${range(covering(c))}</div>` : coveredBy(c) ? `<div class="covtag">${ic("users")}${coveredBy(c).by} covering · ${range(coveredBy(c))}</div>` : ""}
-${s === "active" ? `<div style="margin-top:12px">${bar(Math.round(c.ci / 45 * 100))}<div class="m small" style="margin-top:4px">${WEEKS[c.cw - 1].title}</div></div>` : ""}
-<div class="mini" style="margin-top:12px">${sbox("Trainees", m.n, "enrolled")}${sbox("Complete", m.ontime + "%", "lessons finished so far")}${s === "active" ? sbox("Behind", m.behind, "lessons open from earlier", m.behind ? "neg" : "") : sbox("Graduated", m.grads, "certified")}${s === "active" ? sbox("Projected", m.proj + "/" + m.n, "on course to graduate") : sbox("Extended · moved", `${m.ext} · ${m.moved}`, "catch-up plan · later cohort")}</div>${m.exits ? `<div class="m small" style="margin-top:8px">${ic("logout", 12)} ${m.exits} exited · not counted above</div>` : ""}
-<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">${acts}</div></div>`;
+  const m = metrics(c), s = cst(c), h = cHealth(c), gToday = s === "active" && c.ci === 44, mix = statusMix(c);
+  const hp = gToday ? pill("g", "Graduates today") : c.off ? pill("hol", c.offName) : h.length ? pill("a", "Needs attention") : pill("t", "On course");
+  const ladder = `<div class="wkl">${WEEKS.map(w => `<i class="${w.n < c.cw ? "d" : w.n === c.cw ? "cur" : ""}" title="Week ${w.n} · ${w.title}"></i>`).join("")}</div>`;
+  return `<div class="c ccard2 ${h.length ? "attn" : ""}" data-act="go" data-to="#/cohort/${c.id}">
+<div class="cc-h"><div style="min-width:0"><b class="h2" style="font-size:16px">${c.id}</b><div class="m small">${c.site} · mentor ${c.mentor}</div></div><span style="margin-left:auto">${hp}</span></div>
+${covering(c) ? `<div class="covtag">${ic("users")}Covering for ${c.lead} · ${range(covering(c))}</div>` : coveredBy(c) ? `<div class="covtag">${ic("users")}${coveredBy(c).by} covering · ${range(coveredBy(c))}</div>` : ""}
+<div class="cc-w"><div class="cc-wl"><b>${WD(c.cw, c.cd)}</b><span>${WEEKS[c.cw - 1].title}</span></div><div class="cc-wr"><b>${gToday ? "Today" : fs(c.plan[44])}</b><span>${gToday ? "graduation" : `graduation · ${plural(tDaysLeft(c), "training day")} to go`}</span></div></div>${ladder}
+<div class="mini" style="margin-top:12px">${sbox("Trainees", m.n, "in training")}${sbox("Complete", m.ontime + "%", "lessons so far")}${sbox("Attendance", m.att + "%", "till date", m.att < CONFIG.attThreshold ? "neg" : "")}${sbox("Projected", `${m.proj}/${m.n}`, "on course", m.n && m.proj / m.n < .8 ? "neg" : "")}</div>
+<div class="cc-mix">${mix.bar}<small>${mix.txt}</small></div>
+${h.length ? `<div class="chips" style="margin-top:8px">${h.map(x => pill("a", x)).join("")}</div>` : ""}
+<div class="cc-a">${btn("Open", "go", `data-to="#/cohort/${c.id}"`, "xs gh")}${btn(ic("users") + "Daily view", "viewcoh", `data-c="${c.id}"`, "xs gh")}${c.ci >= 40 ? btn(ic("cap") + "Graduation", "go", `data-to="#/graduation" data-gc="${c.id}"`, "xs") : ""}</div></div>`;
+}
+/* timeline (Gantt) of active cohorts: each bar spans start → graduation, filled to today */
+function cTimeline(cs) {
+  if (!cs.length) return '<div class="empty">No active cohorts match.</div>';
+  const t0 = Math.min(...cs.map(c => +c.plan[0])), t1 = Math.max(...cs.map(c => +c.plan[44])), span = (t1 - t0) || 1, P = d => (+d - t0) / span * 100;
+  const months = []; for (let d = new Date(new Date(t0).getFullYear(), new Date(t0).getMonth() + 1, 1); +d <= t1; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) months.push(d);
+  const tp = Math.max(0, Math.min(100, P(TODAY))), grid = months.map(m => `<i class="mline" style="left:${P(m)}%"></i>`).join("") + `<i class="now" style="left:${tp}%"></i>`;
+  const ax = `<div class="tlr ax"><span></span><div class="tick">${months.map(m => `<span style="left:${P(m)}%">${MON[m.getMonth()]}</span>`).join("")}<span class="nowl" style="left:${tp}%">Today</span></div><span class="tlh">Trainees</span></div>`;
+  const rows = cs.map(c => { const h = cHealth(c), l = P(c.plan[0]), w = P(c.plan[44]) - l, mix = statusMix(c), cls = c.ci >= 44 ? "g" : h.length ? "a" : "";
+    return `<div class="tlr" data-act="go" data-to="#/cohort/${c.id}" title="${c.id} · ${fs(c.plan[0])} – ${fs(c.plan[44])}${h.length ? " · " + h.join(", ") : ""}"><div class="tll"><b>${c.id}${h.length ? ` <i class="hdot"></i>` : ""}</b><small>${LOC(c)} · ${c.mentor}</small></div>
+<div class="trk">${grid}<div class="span ${cls}" style="left:${l}%;width:${w}%"><i style="width:${Math.round(c.ci / 45 * 100)}%"></i><em>${c.ci >= 44 ? "Graduates today" : "W" + c.cw}</em></div></div><div class="tlx">${mix.bar}<small>${inC(c).length} · ${mix.txt.split(" · ").slice(0, 2).join(" · ")}</small></div></div>`; }).join("");
+  return `<div class="tl">${ax}${rows}</div><div class="lg" style="margin-top:10px"><span><i style="background:var(--deep)"></i>Done so far</span><span><i style="background:#d98a00"></i>Needs attention</span><span><i style="background:#2ca01c"></i>Graduating</span><span><i style="background:#cdeee9"></i>Still to come</span><span><i style="background:#b53232;width:3px"></i>Today</span><span class="m">Each bar runs from Day 1 to graduation. Click a row to open the cohort.</span></div>`;
+}
+/* outcomes of finished cohorts, oldest → newest; dashed line = average graduation rate */
+function outcomeChart(cs) {
+  if (!cs.length) return '<div class="empty">No finished cohorts match.</div>';
+  const L = cs.slice().sort((a, b) => a.plan[44] - b.plan[44]).map(c => { const m = metrics(c), E = m.enrolled || 1; return [c, m, pct(m.grads, E), pct(m.ext + m.moved, E), pct(m.exits, E)]; });
+  const av_ = Math.round(avg(L.map(r => r[2]))), best = L.reduce((a, r) => r[2] > a[2] ? r : a), low = L.reduce((a, r) => r[2] < a[2] ? r : a);
+  return `<p class="sub" style="margin:-6px 0 10px">Average graduation rate <b style="color:var(--navy)">${av_}%</b> across ${plural(L.length, "cohort")} · best ${best[0].id} (${best[2]}%) · lowest ${low[0].id} (${low[2]}%).</p>
+<div class="obw"><div class="obars" style="min-width:${L.length * 46}px">${L.map(([c, m, g, e, x]) => `<div class="ob" data-act="go" data-to="#/cohort/${c.id}" title="${c.id} · graduated ${c.gradDateY} · ${m.grads} of ${m.enrolled} graduated (${g}%) · ${m.ext + m.moved} moved / extended · ${m.exits} exited"><b class="${g < av_ - 5 ? "neg" : ""}">${g}%</b><div class="obc"><u style="bottom:${av_}%"></u><i class="r" style="height:${x}%"></i><i class="x" style="height:${e}%"></i><i class="g" style="height:${g}%"></i></div><span>${c.id.slice(3)}</span><small>${MON[c.plan[44].getMonth()]} ’${String(c.plan[44].getFullYear()).slice(2)}</small></div>`).join("")}</div></div>
+<div class="lg" style="margin-top:8px"><span><i style="background:#34b38a"></i>Graduated</span><span><i style="background:#b9c6c3"></i>Moved / extended</span><span><i style="background:#e06464"></i>Exited</span><span><i style="background:none;border-top:2px dashed #0b2e2b;height:0;width:14px;border-radius:0"></i>Average</span><span class="m">Click a bar to open the cohort.</span></div>`;
+}
+function hRow(c) {
+  const m = metrics(c), s = cst(c), mix = statusMix(c);
+  return `<div class="tr10" data-act="go" data-to="#/cohort/${c.id}"><div class="nm2"><span class="ico">${ic(s === "archived" ? "archive" : "cap")}</span><div style="min-width:0"><b>${c.id}</b><small>${c.site} · mentor ${c.mentor}</small></div></div>
+<div>${pill(s === "completed" ? "g" : "x", s === "completed" ? "Completed" : "Archived")}<small>${s === "archived" ? archivedOn(c) : "not archived yet"}</small></div>
+<div class="small hide-sm"><b>${c.gradDateY}</b><small>started ${fs(c.plan[0])}</small></div>
+<div class="hide-sm">${mix.bar}<small>${m.grads} of ${m.enrolled} graduated · ${pct(m.grads, m.enrolled || 1)}%</small></div>
+<b class="hide-sm">${m.ride || "—"}</b>
+<div class="ra">${btn(ic("dl"), "finalcsv", `data-c="${c.id}" title="Final report"`, "xs gh")}${s === "completed" ? btn(ic("archive") + "Archive", "archive", `data-c="${c.id}"`, "xs") : btn("Restore", "restore", `data-c="${c.id}"`, "xs gh")}</div></div>`;
 }
 function vCohorts() {
-  const g = k => myC().filter(c => cst(c) === k), others = COH.filter(c => isActive(c) && c.mine === false && !covering(c));
-  return `<div class="hd"><div><div class="h1">Cohorts</div><div class="sub">Your cohorts from start to archive.</div></div><div class="r">${btn(ic("users") + "Cover a cohort", "mycoh")}</div></div>${coverNotices()}
-<div class="life">${[["Active", "In training", g("active").length], ["Graduation", "Week 9 · Day 5", g("active").filter(c => c.ci === 44).length], ["Completed", "Graduated, not archived", g("completed").length], ["Archived", "Read-only · kept for reports", g("archived").length]].map(([a, b, n], i) => `<div class="lf"><b>${n}</b><span>${a}</span><small>${b}</small></div>${i < 3 ? `<span class="arr">${ic("chev")}</span>` : ""}`).join("")}</div>
-<div class="lbl">Active · ${g("active").length}</div><div class="g g2">${g("active").map(cCard).join("")}</div>
-${g("completed").length ? `<div class="lbl">Completed · ready to archive</div><div class="g g2">${g("completed").map(cCard).join("")}</div>` : ""}
-<div class="lbl">Archived · ${g("archived").length}</div>${g("archived").length ? `<div class="g g2">${g("archived").map(cCard).join("")}</div>` : '<div class="c"><div class="empty">Nothing archived.</div></div>'}
-${others.length ? `<div class="lbl">Other locations · you can cover</div><div class="g g2">${others.map(c => `<div class="c ccard"><div style="display:flex;align-items:center;gap:8px"><b class="h2" style="font-size:16px">${c.id}</b>${pill("x", WD(c.cw, c.cd))}</div><div class="m small" style="margin-top:2px">${c.site} · lead ${c.lead} · ${c.trainees.length} trainees</div><div style="display:flex;gap:8px;margin-top:12px">${btn(ic("users") + "Cover", "coverform", `data-c="${c.id}"`, "xs")}</div></div>`).join("")}</div>` : ""}`;
+  const all = myC(), act = all.filter(isActive), comp = all.filter(c => cst(c) === "completed"), arch = all.filter(c => cst(c) === "archived"), others = COH.filter(c => isActive(c) && c.mine === false && !covering(c));
+  const F = S.cfl || "all", soon = act.filter(gradSoon), attn = act.filter(needsAttn), q = (S.cq || "").toLowerCase();
+  const match = c => (!q || `${c.id} ${c.site} ${c.mentor} ${c.lead || ""}`.toLowerCase().includes(q)) && (S.cloc === "all" || LOC(c) === S.cloc);
+  const kc = (k, i, l, v, f, cls = "") => kcard(i, l, v, f, `data-act="cfl" data-v="${k}" title="${F === k ? "Click to clear the filter" : "Click to filter"}"`, (F === k ? "on " : "") + cls);
+  const kp = `<div class="kgrid">${kc("active", "layers", "Active cohorts", act.length, `${act.reduce((a, c) => a + inC(c).length, 0)} trainees in training`)}${kc("soon", "cap", "Graduating soon", soon.length, soon.length ? soon.slice().sort((a, b) => a.ci < b.ci ? 1 : -1).slice(0, 2).map(c => `${c.id.slice(3)} · ${fs(c.plan[44])}`).join(" · ") + (soon.length > 2 ? ` +${soon.length - 2}` : "") : "No cohort in Week 9")}${kc("attn", "warn", "Needs attention", attn.length, attn.length ? attn.slice(0, 2).map(c => c.id.slice(3)).join(" · ") + (attn.length > 2 ? ` +${attn.length - 2}` : "") : "Every cohort on course", attn.length ? "alert" : "")}${kc("completed", "check", "Ready to archive", comp.length, comp.length ? (S.auto.archive ? "Auto-archive 30 days after graduation" : "Archive them manually") : "Nothing waiting")}${kc("archived", "archive", "Archived", arch.length, `${arch.reduce((a, c) => a + metrics(c).grads, 0)} graduates on record`)}</div>`;
+  const FL = { active: "Active cohorts", soon: "Graduating soon", attn: "Needs attention", completed: "Ready to archive", archived: "Archived" };
+  const locs = [...new Set(all.map(LOC))].sort();
+  const tools = `<div class="ctool"><div class="cinput">${ic("search")}<input id="cq" placeholder="Cohort, location or mentor" value="${esc(S.cq || "")}"></div><select class="rsel" id="cloc"><option value="all">All locations</option>${locs.map(l => `<option ${S.cloc === l ? "selected" : ""}>${l}</option>`).join("")}</select>${F !== "all" ? `<span class="fchip">${ic("bolt", 12)}${FL[F]}<span data-act="cfl" data-v="${F}" title="Clear">${ic("x", 12)}</span></span>` : ""}<span style="margin-left:auto"></span>${["all", "active", "soon", "attn"].includes(F) ? `<span class="m small">Sort</span><select class="rsel" id="csort">${[["grad", "Graduation date"], ["attn", "Needs attention first"], ["start", "Newest first"], ["name", "Cohort ID"]].map(([k, l]) => `<option value="${k}" ${S.csort === k ? "selected" : ""}>${l}</option>`).join("")}</select>` : ""}</div>`;
+  let body = "";
+  if (["all", "active", "soon", "attn"].includes(F)) {
+    const so = { grad: (a, b) => a.plan[44] - b.plan[44], attn: (a, b) => cHealth(b).length - cHealth(a).length || a.plan[44] - b.plan[44], start: (a, b) => b.plan[0] - a.plan[0], name: (a, b) => a.id.localeCompare(b.id) };
+    const L = (F === "soon" ? soon : F === "attn" ? attn : act).filter(match).sort(so[S.csort] || so.grad);
+    body += `<div class="c">${ct("cal", "Timeline · active cohorts", `<span class="m small">${plural(L.length, "cohort")}${L.length !== act.length ? ` of ${act.length}` : ""}</span>`)}${cTimeline(L)}</div>
+<div class="lbl">${F === "all" ? "Active" : FL[F]} · ${L.length}</div>${L.length ? `<div class="g g3 cgrid">${L.map(cCard).join("")}</div>` : '<div class="c"><div class="empty">No active cohorts match.</div></div>'}`;
+  }
+  if (["all", "completed", "archived"].includes(F)) {
+    const base = (F === "completed" ? comp : F === "archived" ? arch : [...comp, ...arch]).filter(match), years = [...new Set(base.map(c => c.plan[44].getFullYear()))].sort((a, b) => b - a);
+    const H = base.filter(c => S.hyear === "all" || c.plan[44].getFullYear() === +S.hyear).sort((a, b) => b.plan[44] - a.plan[44]);
+    const per = 8, pages = Math.max(1, Math.ceil(H.length / per)); if (S.hpage > pages) S.hpage = pages; const pg = H.slice((S.hpage - 1) * per, S.hpage * per);
+    body += `<div class="c">${ct("chart", "Outcomes · finished cohorts", `<select class="rsel" id="hyear"><option value="all">All years</option>${years.map(y => `<option ${String(y) === String(S.hyear) ? "selected" : ""}>${y}</option>`).join("")}</select>`)}${outcomeChart(H)}</div>
+<div class="c" style="padding:14px 16px">${ct("archive", F === "completed" ? "Ready to archive" : F === "archived" ? "Archived cohorts" : "Completed & archived", `<span class="m small">Newest graduation first · ${H.length}</span>`)}${H.length ? `<div class="tlist"><div class="tr10 h"><span>Cohort</span><span>Status</span><span class="hide-sm">Graduated</span><span class="hide-sm">Outcome</span><span class="hide-sm">Ride avg</span><span></span></div>${pg.map(hRow).join("")}</div>
+<div class="pager"><span class="m">${H.length} cohort${H.length === 1 ? "" : "s"}</span><span class="ib s ${S.hpage === 1 ? "dis" : ""}" data-act="hpg" data-v="${S.hpage - 1}">${ic("chevl")}</span>${Array.from({ length: pages }, (_, i) => `<span class="pgn ${i + 1 === S.hpage ? "on" : ""}" data-act="hpg" data-v="${i + 1}">${i + 1}</span>`).join("")}<span class="ib s ${S.hpage === pages ? "dis" : ""}" data-act="hpg" data-v="${S.hpage + 1}">${ic("chev")}</span></div>` : '<div class="empty">No finished cohorts match.</div>'}</div>`;
+  }
+  if (F === "all" && others.length) body += `<div class="c" style="padding:14px 16px">${ct("users", "Other locations · you can cover", `<span class="m small">${others.length}</span>`)}<div class="rows">${others.filter(match).map(c => `<div class="row"><span class="ico">${ic("layers")}</span><div class="rm"><b>${c.id} <span class="m small" style="font-weight:600">· ${c.site}</span></b><span>${WD(c.cw, c.cd)} · lead ${c.lead} · ${c.trainees.length} trainees · graduation ${fs(c.plan[44])}</span></div>${btn(ic("users") + "Cover", "coverform", `data-c="${c.id}"`, "xs")}</div>`).join("") || '<div class="empty">No match.</div>'}</div></div>`;
+  return `<div class="hd"><div><div class="h1">Cohorts</div><div class="sub">Every cohort you lead or cover, from Day 1 to archive. Click a number to filter.</div></div><div class="r">${btn(ic("users") + "Cover a cohort", "mycoh")}</div></div>${coverNotices()}${kp}${tools}${body}`;
 }
 function vCohort(id, tab) {
   const c = cohOf(id); if (!c) return '<div class="empty">Cohort not found.</div>';
-  const s = cst(c), m = metrics(c), T = tab || (S.ctab === "grad" && c.ci < 40 ? "overview" : "overview"), arch = s === "archived";
+  const s = cst(c), m = metrics(c), T = tab || "overview", arch = s === "archived", h = cHealth(c);
   const tabs = [["overview", "Overview"], ["roster", "Roster"]].map(([k, l]) => `<span class="${T === k ? "on" : ""}" data-act="go" data-to="#/cohort/${c.id}${k === "overview" ? "" : "/" + k}">${l}</span>`).join("");
-  const head = `${crumbs([["#/cohorts", "Cohorts"], [null, c.id]])}<div class="c phead"><span class="ico" style="width:52px;height:52px;border-radius:14px">${ic(arch ? "archive" : s === "completed" ? "cap" : "layers", 24)}</span><div style="flex:1"><div class="h1" style="font-size:22px">${c.id}</div><div class="sub" style="margin-top:2px">${c.site} · mentor ${c.mentor} · ${fd(c.start)} – ${c.gradDate} · ${m.n} trainees</div><div class="chips" style="margin-top:8px">${pill(s === "active" ? "t" : s === "completed" ? "g" : "x", s === "active" ? WD(c.cw, c.cd) : s === "completed" ? "Completed · graduated " + c.gradDate : "Archived " + archivedOn(c) + " · read-only")}</div></div>
-<div style="display:flex;gap:8px;flex-wrap:wrap">${s === "active" ? btn(ic("users") + "Daily view", "viewcoh", `data-c="${c.id}"`, "gh") + (c.ci === 44 && c.trainees.every(t => life(t) !== "active") ? btn(ic("check") + "Close cohort", "closecoh", `data-c="${c.id}"`) : "") : s === "completed" ? btn(ic("dl") + "Final report", "finalcsv", `data-c="${c.id}"`, "gh") + btn(ic("archive") + "Archive cohort", "archive", `data-c="${c.id}"`) : btn(ic("dl") + "Final report", "finalcsv", `data-c="${c.id}"`, "gh") + btn("Restore", "restore", `data-c="${c.id}"`, "gh")}</div></div>
+  const head = `${crumbs([["#/cohorts", "Cohorts"], [null, c.id]])}<div class="c phead"><span class="ico" style="width:52px;height:52px;border-radius:14px">${ic(arch ? "archive" : s === "completed" ? "cap" : "layers", 24)}</span><div style="flex:1"><div class="h1" style="font-size:22px">${c.id}</div><div class="sub" style="margin-top:2px">${c.site} · mentor ${c.mentor} · ${fd(c.start)} – ${c.gradDate} · ${m.n} trainees</div><div class="chips" style="margin-top:8px">${pill(s === "active" ? "t" : s === "completed" ? "g" : "x", s === "active" ? WD(c.cw, c.cd) : s === "completed" ? "Completed · graduated " + c.gradDate : "Archived " + archivedOn(c) + " · read-only")}${h.map(x => pill("a", x)).join("")}</div>${s === "active" ? `<div class="wkl big" style="margin-top:10px">${WEEKS.map(w => `<i class="${w.n < c.cw ? "d" : w.n === c.cw ? "cur" : ""}" title="Week ${w.n} · ${w.title}"></i>`).join("")}</div>` : ""}</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap">${s === "active" ? btn(ic("users") + "Daily view", "viewcoh", `data-c="${c.id}"`, "gh") + (c.ci >= 40 ? btn(ic("cap") + "Graduation", "go", `data-to="#/graduation" data-gc="${c.id}"`, "gh") : "") + (c.ci === 44 && c.trainees.every(t => life(t) !== "active") ? btn(ic("check") + "Close cohort", "closecoh", `data-c="${c.id}"`) : "") : s === "completed" ? btn(ic("dl") + "Final report", "finalcsv", `data-c="${c.id}"`, "gh") + btn(ic("archive") + "Archive cohort", "archive", `data-c="${c.id}"`) : btn(ic("dl") + "Final report", "finalcsv", `data-c="${c.id}"`, "gh") + btn("Restore", "restore", `data-c="${c.id}"`, "gh")}</div></div>
 ${arch ? `<div class="notice t">${ic("archive")}<span>This cohort is archived: it's read-only and hidden from your daily views. Records stay available here and in reports.</span></div>` : s === "completed" ? `<div class="notice t">${ic("cap")}<span>Everyone has graduated or moved. Archive the cohort to remove it from your daily views${S.auto.archive ? " — it will be archived automatically 30 days after graduation" : ""}.</span></div>` : ""}
 <div><div class="seg">${tabs}</div></div>`;
-  if (T === "roster") { const rows = c.trainees.map(t => [t, stat(t)]).sort((a, b) => ({ behind: 0, risk: 1, ok: 2, ext: 3, moved: 3, grad: 4, exit: 5 }[a[1].status] - { behind: 0, risk: 1, ok: 2, ext: 3, moved: 3, grad: 4, exit: 5 }[b[1].status]));
-    return head + `<div class="c" style="padding:12px"><div class="tlist"><div class="tr4 h"><span>Trainee</span><span>Status</span><span>Till date</span><span class="hide-sm">Attendance</span><span class="hide-sm">Safety</span><span class="hide-sm">Capstone</span><span class="hide-sm">Ride avg</span></div>${rows.map(([t, st]) => { const rv = rideSum(t).sub.map(x => x.avg); return `<div class="tr4" data-act="go" data-to="#/trainee/${t.id}"><div class="nm">${av(t.name, 28)}<span>${t.name}</span></div><div>${pill(STAT[st.status][0], STAT[st.status][1])}</div><div>${bar(st.prog)}<span class="m small">${st.prog}% · ${st.ontime}% complete</span></div><b class="hide-sm ${lowA(st.attPct) ? "neg" : ""}">${pctS(st.attPct)}</b><b class="hide-sm">${examBest(t, "scc") != null ? examBest(t, "scc") + "%" : "—"}</b><b class="hide-sm">${examBest(t, "cap") != null ? examBest(t, "cap") + "%" : "—"}</b><b class="hide-sm">${rv.length ? avg(rv).toFixed(1) : "—"}</b></div>`; }).join("")}</div></div>`; }
+  if (T === "roster") {
+    const ord = { behind: 0, risk: 1, ok: 2, ext: 3, moved: 3, grad: 4, exit: 5 }, all = c.trainees.map(t => [t, stat(t), rideSum(t).sub.map(x => x.avg)]);
+    const cnt = k => all.filter(([, st]) => k === "all" || st.status === k).length;
+    const rv = r => r[2].length ? avg(r[2]) : 99, sorters = { status: (a, b) => ord[a[1].status] - ord[b[1].status], name: (a, b) => a[0].name.localeCompare(b[0].name), prog: (a, b) => a[1].prog - b[1].prog, att: (a, b) => (a[1].attPct ?? 101) - (b[1].attPct ?? 101), scc: (a, b) => (examBest(a[0], "scc") ?? 101) - (examBest(b[0], "scc") ?? 101), cap: (a, b) => (examBest(a[0], "cap") ?? 101) - (examBest(b[0], "cap") ?? 101), ride: (a, b) => rv(a) - rv(b) };
+    if (S.rf !== "all" && !cnt(S.rf)) S.rf = "all";
+    const rows = all.filter(([, st]) => S.rf === "all" || st.status === S.rf).sort(sorters[S.rsort] || sorters.status);
+    const segs = [["all", "All"], ["behind", "Behind"], ["risk", "At risk"], ["ok", "On track"], ["grad", "Graduated"], ["ext", "Extended"], ["moved", "Moved"], ["exit", "Exited"]].filter(([k]) => k === "all" || cnt(k)).map(([k, l]) => `<span class="${S.rf === k ? "on" : ""}" data-act="rf" data-v="${k}">${l} · ${cnt(k)}</span>`).join("");
+    const Hd = (k, t, cls = "") => `<span class="sortable ${cls}" data-act="rsort" data-v="${k}" title="${k === "name" || k === "status" ? "Sort" : "Lowest first"}">${t}${S.rsort === k ? " ▾" : ""}</span>`;
+    return head + `<div><div class="seg">${segs}</div></div><div class="c" style="padding:12px"><div class="tlist"><div class="tr4 h">${Hd("name", "Trainee")}${Hd("status", "Status")}${Hd("prog", "Till date")}${Hd("att", "Attendance", "hide-sm")}${Hd("scc", "Safety", "hide-sm")}${Hd("cap", "Capstone", "hide-sm")}${Hd("ride", "Ride avg", "hide-sm")}</div>${rows.map(([t, st, r]) => `<div class="tr4" data-act="go" data-to="#/trainee/${t.id}"><div class="nm">${av(t.name, 28)}<span>${t.name}</span></div><div>${pill(STAT[st.status][0], STAT[st.status][1])}</div><div>${bar(st.prog)}<span class="m small">${st.prog}% · ${st.ontime}% complete</span></div><b class="hide-sm ${lowA(st.attPct) ? "neg" : ""}">${pctS(st.attPct)}</b><b class="hide-sm ${examBest(t, "scc") != null && examBest(t, "scc") < CONFIG.examPass ? "neg" : ""}">${examBest(t, "scc") != null ? examBest(t, "scc") + "%" : "—"}</b><b class="hide-sm ${examBest(t, "cap") != null && examBest(t, "cap") < CONFIG.examPass ? "neg" : ""}">${examBest(t, "cap") != null ? examBest(t, "cap") + "%" : "—"}</b><b class="hide-sm ${r.length && avg(r) < CONFIG.rideStandard ? "neg" : ""}">${r.length ? avg(r).toFixed(1) : "—"}</b></div>`).join("") || '<div class="empty">No trainees match.</div>'}</div><p class="m small" style="margin-top:8px">Click a column to sort — numbers sort lowest first, so the people who need help are on top.</p></div>`;
+  }
   if (T === "grad") { S.gcoh = c.id; S.gtab = "grad"; return vGradHub(); }
   const sp = struggle([c]), wa = weekdayAtt([c]), mx = Math.max(10, ...wa), sccV = c.trainees.map(t => score(t, "scc")).filter(v => v != null);
-  return head + `<div class="kgrid">${kcard("trend", "Complete", m.ontime + "%", "Cohort average")}${kcard("badge", "Attendance", m.att + "%", "Cohort average, till date")}${kcard("shield", "Safety check", m.scc != null ? m.scc + "%" : "—", m.sccPass != null ? m.sccPass + "% passed first time" : "Week 3 · Day 4")}${kcard("ride", "Ride avg", m.ride || "—", "Mentor evaluations of every ride")}${kcard("cap", s === "active" ? "Projected graduates" : "Graduated", s === "active" ? `${m.proj}<small> / ${m.n}</small>` : `${m.grads}<small> / ${m.n}</small>`, s === "active" ? `${m.behind} behind · ${m.risk} at risk` : `${m.ext} extended · ${m.moved} moved`)}</div>
-<div class="g g2"><div class="c">${ct("trend", "On-time by week · vs your other cohorts")}${lineChart([c, ...myC().filter(x => x !== c && cst(x) !== "active")])}</div><div class="c">${ct("bulb", "Where this cohort struggled")}<div class="rows">${sp.map(([i, p]) => `<div class="row"><div class="rm"><b>${WDi(i)} · ${dTitle(i)}</b><span>${p}% behind</span></div><div style="width:70px">${bar(p, p > 25 ? "r" : "a")}</div></div>`).join("") || '<div class="empty">Not enough data yet.</div>'}</div></div></div>
+  const go = (to, extra) => `data-act="cohgo" data-c="${c.id}" data-to="${to}" ${extra || ""}`, roster = rs => go(`#/cohort/${c.id}/roster`, `data-rs="${rs}"`);
+  const ckGo = !arch && m.scc != null ? go("#/checkpoints", 'data-tab="ck" data-k="scc"') : "", rideGo = !arch && m.ride ? go("#/rides", 'data-tab="ride"') : "";
+  const gradGo = arch ? roster("status") + ' data-rf="grad"' : go("#/graduation", 'data-tab="grad"');
+  return head + `<div class="kgrid">${kcard("trend", "Complete", m.ontime + "%", "Cohort average · lowest first →", roster("prog"))}${kcard("badge", "Attendance", m.att + "%", "Cohort average · lowest first →", roster("att"), m.att < CONFIG.attThreshold ? "alert" : "")}${kcard("shield", "Safety check", m.scc != null ? m.scc + "%" : "—", m.sccPass != null ? m.sccPass + "% passed first time" + (ckGo ? " →" : "") : "Week 3 · Day 4", ckGo)}${kcard("ride", "Ride avg", m.ride || "—", "Mentor evaluations of every ride" + (rideGo ? " →" : ""), rideGo)}${kcard("cap", s === "active" ? "Projected graduates" : "Graduated", s === "active" ? `${m.proj}<small> / ${m.n}</small>` : `${m.grads}<small> / ${m.n}</small>`, (s === "active" ? `${m.behind} behind · ${m.risk} at risk` : `${m.ext} extended · ${m.moved} moved`) + " →", gradGo)}</div>
+<div class="g g2"><div class="c">${ct("trend", "On-time by week · vs your finished cohorts")}${lineChart([c], myC().filter(x => x !== c && cst(x) !== "active"))}</div><div class="c">${ct("bulb", "Where this cohort struggled")}<div class="rows">${sp.map(([i, p]) => `<div class="row"><div class="rm"><b>${WDi(i)} · ${dTitle(i)}</b><span>${p}% behind</span></div><div style="width:70px">${bar(p, p > 25 ? "r" : "a")}</div></div>`).join("") || '<div class="empty">Not enough data yet.</div>'}</div></div></div>
 <div class="g g2"><div class="c">${ct("badge", "Late or absent by weekday")}<div class="hist">${["Mon", "Tue", "Wed", "Thu", "Fri"].map((d, k) => `<div><b>${wa[k]}%</b><i style="height:${Math.max(4, wa[k] / mx * 110)}px;background:#8fd3c8"></i><span>${d}</span></div>`).join("")}</div></div><div class="c">${ct("shield", "Safety check score spread")}${sccV.length ? hist(sccV) : '<div class="empty">Opens ' + fs(c.plan[13]) + '</div>'}</div></div>`;
 }
+/* ---- Graduation checklist (enhanced) ---- */
+const REQ_SHORT = [["Lessons & labs", "Every lesson and lab complete"], ["Climb + Safety check", "Week 1 climb practical and Week 3 Safety Competency Check passed"], ["Capstone", "Written + practical passed"], ["Rides evaluated", "Every ride evaluated by the mentor"], [`Attendance ≥ ${CONFIG.attThreshold}%`, "Present or late on training days"]];
+function reqShort(t, j, v) {
+  const c = cohOf(t.cohort), s = stat(t), nm = { climb: "Climb", scc: "Safety", cap: "Written", prac: "Practical" }, notP = ks => ks.filter(k => evPass(t, k) !== true).map(k => nm[k]).join(" + ");
+  if (j === 0) return openItems(t) ? `${openItems(t)} open` : c.ci >= 44 ? "Done" : `${s.prog}%`;
+  if (j === 1) return v == null ? "Week 3" : v ? "Passed" : notP(["climb", "scc"]);
+  if (j === 2) return v == null ? "Week 7" : v ? "Passed" : notP(["cap", "prac"]);
+  if (j === 3) { const r = rideSum(t); return r.rode.length ? `${r.sub.length}/${r.rode.length}` : "—"; }
+  return pctS(s.attPct);
+}
+function nextSteps(x) {
+  const t = x.t, c = cohOf(t.cohort), out = [];
+  x.miss.forEach(j => {
+    if (j === 0) out.push(["r", `Finish ${plural(openItems(t), "open lesson")}`]);
+    if (j === 1 || j === 2) (j === 1 ? ["climb", "scc"] : ["cap", "prac"]).forEach(k => { const d = evData(t, k); if (!d || evPass(t, k) === true) return; const e = EV(k);
+      out.push(d.noAtt ? ["a", `${e.short}: ${d.mk ? "make-up " + d.mk.on : "book a make-up"}`] : d.state !== "released" ? ["a", `${e.short}: waiting for your rating`] : d.retakeLeft ? ["r", `${e.short}: retake`] : ["r", `${e.short}: no retakes left`]); });
+    if (j === 3) { const r = rideSum(t); out.push(["a", `${plural(r.pend.length, "ride")} with ${first(c.mentor)}${r.over.length ? ` · ${r.over.length} overdue` : ""}`]); }
+    if (j === 4) out.push(["r", `Attendance ${pctS(stat(t).attPct)}`]);
+  });
+  return out;
+}
 function vGrad(c) {
-  const arch = cst(c) === "archived", ts = c.trainees.map(t => [t, reqs(t), life(t), ready(t)]), open = c.ci >= 44 && !arch;
-  const rd = ts.filter(([, , L, r]) => L === "active" && r), notR = ts.filter(([, , L, r]) => L === "active" && !r), gN = ts.filter(([, , L]) => L === "grad").length, eN = ts.filter(([, , L]) => L === "ext" || L === "moved").length, miss = ts.filter(([t, , L]) => L === "active" && !signed(t)).length;
-  const H = ["Lessons", "W1–3 checks", "Capstone", "Rides evaluated", "Attend.", "Sign-off"];
-  const rows = ts.sort((a, b) => ({ active: 0, ext: 1, moved: 1, grad: 2, exit: 3 }[a[2]] - { active: 0, ext: 1, moved: 1, grad: 2, exit: 3 }[b[2]]) || (a[3] ? 0 : 1) - (b[3] ? 0 : 1)).map(([t, R, L, r]) => `<div class="gr"><div class="nm" data-act="go" data-to="#/trainee/${t.id}">${av(t.name, 28)}<span>${t.name}</span></div>${R.map(x => `<div title="${esc(x[0] + ": " + x[2])}">${tick(x[1])}</div>`).join("")}<div style="text-align:right">${L === "grad" ? pill("g", "Graduated") + " " + btn(ic("cap"), "cert", `data-id="${t.id}"`, "xs gh")   : L === "exit" ? pill("r", "Exited") : L === "ext" ? pill("x", "Extended") : L === "moved" ? pill("x", "Moved cohort") : r && open ? btn("Graduate", "grad1", `data-id="${t.id}"`, "xs") : !arch && cst(c) === "active" ? btn(ic("refresh") + "Move to cohort", "move1", `data-id="${t.id}"`, "xs gh") : pill("a", "Not yet")}</div></div>`).join("");
-  const waitL = ts.filter(([t, R, L]) => L === "active" && R[3][1] === false), rideWait = waitL.filter(([t, R]) => R.filter(x => x[1] !== true).length === 1).length, pendIs = [...new Set(waitL.flatMap(([t]) => rideSum(t).pend.map(x => x.i)))].filter(i => !reminded(c, i));
-  return `${waitL.length && open ? `<div class="notice t">${ic("ride")}<span><b>${plural(waitL.length, "trainee")} can't graduate until ${c.mentor} evaluates their remaining rides</b>${rideWait ? ` (for ${rideWait === waitL.length ? (rideWait > 1 ? "all of them" : "them") : rideWait}, it's the only thing missing)` : ""}. Graduate stays off until every ride is evaluated.</span><div class="r">${pendIs.length ? btn(ic("send") + "Remind " + first(c.mentor), "mremall", `data-c="${c.id}" data-is="${pendIs.join(",")}"`, "xs") : `<span class="m small">${ic("check", 12)} Reminded today</span>`}${btn(ic("ride") + "View", "rtabgo", `data-v="evals" data-c="${c.id}"`, "xs gh")}</div></div>` : ""}${open || c.fin ? "" : `<div class="notice t">${ic("clock")}<span>Graduation is on <b>${fd(c.plan[44])}</b> (Week 9 · Day 5). This preview shows who is on track — final checks open in Week 9.</span></div>`}
-<div class="kgrid k4">${kcard("check", "Ready to graduate", rd.length, open ? "Meet every requirement" : "So far")}${kcard("warn", "Not ready", notR.length, miss ? `${miss} missing mentor sign-off` : "Hover ✕ to see why", "", notR.length ? "alert" : "")}${kcard("cap", "Graduated", gN, c.fin ? "Program complete" : "Today")}${kcard("refresh", "Moved cohort", eN, "Continue with a later cohort")}</div>
-<div class="c">${ct("cap", "Graduation checklist", open ? `${btn(ic("up") + "Upload sign-offs", "upload", `data-t="sign" data-c="${c.id}"`, "xs gh")}${rd.length ? btn(ic("cap") + `Graduate all ready (${rd.length})`, "gradall", `data-c="${c.id}"`, "xs") : ""}` : "")}
-<div class="gr h"><span>Trainee</span>${H.map(h => `<span>${h}</span>`).join("")}<span></span></div>${rows}
-<div class="lg" style="margin-top:12px"><span>${tick(true)}Met</span><span>${tick(false)}Not met</span><span>${tick(null)}Not due yet</span></div></div>`;
+  const arch = cst(c) === "archived", open = c.ci >= 44 && !arch, pre = !open && !c.fin;
+  const X = c.trainees.map(t => { const R = reqs(t); return { t, R, L: life(t), r: ready(t), miss: R.map((x, j) => x[1] === false ? j : -1).filter(j => j >= 0) }; });
+  X.forEach(x => x.ok = pre ? !x.miss.length : x.r);
+  const A = X.filter(x => x.L === "active"), okL = A.filter(x => x.ok), notL = A.filter(x => !x.ok), gN = X.filter(x => x.L === "grad").length, mvN = X.filter(x => x.L === "ext" || x.L === "moved").length, exN = X.filter(x => x.L === "exit").length;
+  const F = S.gf || "all", RQ = S.greq, q = (S.gq || "").toLowerCase();
+  const blk = REQ_SHORT.map((r, j) => [j, A.filter(x => x.R[j][1] === false).length]).sort((a, b) => b[1] - a[1])[0];
+  const kc = (k, i, l, v, f, cls = "") => kcard(i, l, v, f, `data-act="gf" data-v="${k}" title="${F === k ? "Click to clear the filter" : "Click to filter the checklist"}"`, (F === k ? "on " : "") + cls);
+  const kp = `<div class="kgrid">${kc("ready", "check", pre ? "On course" : "Ready to graduate", okL.length, pre ? "Nothing failing so far" : open ? "Meet every requirement" : "Met every requirement")}${kc("not", "warn", pre ? "Something to fix" : "Not ready", notL.length, notL.length && blk[1] ? `Top blocker: ${REQ_SHORT[blk[0]][0]} (${blk[1]})` : "Nobody blocked", notL.length ? "alert" : "")}${kc("grad", "cap", "Graduated", gN, c.fin ? "Program complete" : open ? "Today" : "On " + fd(c.plan[44]))}${kc("moved", "refresh", "Moved / extended", mvN, "Later cohort or catch-up plan")}${kc("exit", "logout", "Exited", exN, "Left before graduating")}</div>`;
+  const N = A.length || 1, reqChart = `<div class="c">${ct("chart", pre ? "Requirements so far" : "What's blocking graduation", `<span class="m small">${A.length} trainees still in training · click a bar to filter</span>`)}${A.length ? `<div class="rqbs">${REQ_SHORT.map(([l, d], j) => { const met = A.filter(x => x.R[j][1] === true).length, no = A.filter(x => x.R[j][1] === false).length, pd = A.length - met - no;
+    return `<div class="rqb ${RQ === j ? "on" : ""}" data-act="greq" data-v="${j}" title="${d}"><span class="rql"><b>${l}</b><small>${d}</small></span><div class="stk big"><i class="g" style="width:${met / N * 100}%"></i><i class="r" style="width:${no / N * 100}%"></i></div><span class="rqn">${no ? `<b class="neg">${no}</b> not met` : pd ? `<b>${pd}</b> not due yet` : `<b class="pos">All ${met}</b> met`}</span></div>`; }).join("")}</div><div class="lg" style="margin-top:10px"><span><i style="background:#34b38a"></i>Met</span><span><i style="background:#e06464"></i>Not met</span><span><i style="background:#eef2f1"></i>Not due yet</span></div>` : '<div class="empty">Nobody is still in training.</div>'}</div>`;
+  const ordL = { active: 0, ext: 1, moved: 1, grad: 2, exit: 3 };
+  const list = X.filter(x => F === "all" || (F === "ready" ? x.L === "active" && x.ok : F === "not" ? x.L === "active" && !x.ok : F === "grad" ? x.L === "grad" : F === "moved" ? (x.L === "ext" || x.L === "moved") : x.L === "exit"))
+    .filter(x => RQ < 0 || (x.L === "active" && x.R[RQ][1] === false)).filter(x => !q || `${x.t.name} ${idOf(x.t)}`.toLowerCase().includes(q))
+    .sort((a, b) => ordL[a.L] - ordL[b.L] || (a.ok ? 1 : 0) - (b.ok ? 1 : 0) || b.miss.length - a.miss.length || a.t.name.localeCompare(b.t.name));
+  const status = x => { const t = x.t; if (x.L === "grad") return `<span class="nx g">${ic("cap", 12)}Graduated ${c.gradDate}</span>`; if (x.L === "exit") return `<span class="nx r">${ic("logout", 12)}Exited ${exitOf(t).on}</span>`; if (x.L === "moved") return `<span class="nx">${ic("refresh", 12)}Moved to ${moveOf(t).to}</span>`; if (x.L === "ext") return `<span class="nx">${ic("cal", 12)}Extended · catch-up plan</span>`;
+    const st = nextSteps(x); if (!st.length) return x.r ? `<span class="nx g">${ic("check", 12)}Ready</span>` : `<span class="nx">${ic("clock", 12)}Nothing failing yet</span>`;
+    return st.slice(0, 2).map(([k, l]) => `<span class="nx ${k}">${ic(k === "r" ? "x" : "clock", 12)}${l}</span>`).join("") + (st.length > 2 ? `<span class="nx">+${st.length - 2} more</span>` : ""); };
+  const action = x => { const t = x.t; if (x.L === "grad") return btn(ic("cap") + "Certificate", "cert", `data-id="${t.id}"`, "xs gh"); if (x.L !== "active" || arch) return "";
+    if (x.r && open) return btn(ic("cap") + "Graduate", "grad1", `data-id="${t.id}"`, "xs");
+    return (openItems(t) ? btn(ic("send") + "Nudge", "nudge1", `data-id="${t.id}"`, "xs gh") : "") + (cst(c) === "active" && (open || x.miss.length) ? btn(ic("refresh"), "move1", `data-id="${t.id}" title="Move to a later cohort"`, "xs gh") : ""); };
+  const rows = list.map(x => `<div class="gr ${x.L !== "active" ? "dim" : x.ok ? "okr" : ""}"><div class="nm" data-act="go" data-to="#/trainee/${x.t.id}">${av(x.t.name, 28)}<div style="min-width:0"><span style="display:block">${x.t.name}</span><small class="m">${idH(x.t)}</small></div></div>${x.R.map((r, j) => `<div class="rc" title="${esc(r[0] + ": " + r[2])}">${tick(x.L === "active" || x.L === "grad" ? r[1] : null)}<small>${reqShort(x.t, j, r[1])}</small></div>`).join("")}<div class="nxs">${status(x)}</div><div class="ga">${action(x)}</div></div>`).join("");
+  const waitL = A.filter(x => x.R[3][1] === false), rideOnly = waitL.filter(x => x.miss.length === 1).length, pendIs = [...new Set(waitL.flatMap(x => rideSum(x.t).pend.map(r => r.i)))].filter(i => !reminded(c, i));
+  const FLb = { ready: pre ? "On course" : "Ready to graduate", not: pre ? "Something to fix" : "Not ready", grad: "Graduated", moved: "Moved / extended", exit: "Exited" };
+  const chips = [F !== "all" ? `<span class="fchip">${FLb[F]}<span data-act="gf" data-v="${F}" title="Clear">${ic("x", 12)}</span></span>` : "", RQ >= 0 ? `<span class="fchip">Missing: ${REQ_SHORT[RQ][0]}<span data-act="greq" data-v="${RQ}" title="Clear">${ic("x", 12)}</span></span>` : ""].join("");
+  return `${waitL.length && open ? `<div class="notice t">${ic("ride")}<span><b>${plural(waitL.length, "trainee")} can't graduate until ${c.mentor} evaluates their remaining rides</b>${rideOnly ? ` (for ${rideOnly === waitL.length ? (rideOnly > 1 ? "all of them" : "them") : rideOnly}, it's the only thing missing)` : ""}.</span><div class="r">${pendIs.length ? btn(ic("send") + "Remind " + first(c.mentor), "mremall", `data-c="${c.id}" data-is="${pendIs.join(",")}"`, "xs") : `<span class="m small">${ic("check", 12)} Reminded today</span>`}${btn(ic("ride") + "View", "rtabgo", `data-v="evals" data-c="${c.id}"`, "xs gh")}</div></div>` : ""}${pre ? `<div class="notice t">${ic("clock")}<span>Graduation is on <b>${fd(c.plan[44])}</b> (Week 9 · Day 5) — ${plural(tDaysLeft(c), "training day")} to go. This preview shows who is on course; Graduate opens on the day.</span></div>` : ""}
+${kp}${reqChart}
+<div class="c">${ct("cap", "Graduation checklist", `<div class="cinput">${ic("search")}<input id="gsq" placeholder="Name or ID" value="${esc(S.gq || "")}"></div>${btn(ic("dl") + "Export", "gradcsv", `data-c="${c.id}"`, "xs gh")}${open && okL.length ? btn(ic("cap") + `Graduate all ready (${okL.length})`, "gradall", `data-c="${c.id}"`, "xs") : ""}`)}
+${chips ? `<div class="chips" style="margin:-4px 0 10px">${chips}<span class="lnk" data-act="gclear">Clear all</span></div>` : ""}
+<div class="gr h"><span>Trainee</span>${REQ_SHORT.map(([l]) => `<span>${l.replace(" + ", " +<br>").replace("Attendance ", "Attend.<br>")}</span>`).join("")}<span>What's left</span><span></span></div>${rows || '<div class="empty">No trainees match.</div>'}
+<div class="lg" style="margin-top:12px"><span>${tick(true)}Met</span><span>${tick(false)}Not met</span><span>${tick(null)}Not due yet</span><span class="m">Hover a tick for the detail · click a name for the full record.</span></div></div>`;
 }
 /* ---- Schedule ---- */
 function vSchedule() {
@@ -807,7 +938,7 @@ function l1Of(t, k) { const c = cohOf(t.cohort); if (c.ci <= L1_POINTS.find(p =>
 function secOf(t, k) { const v = score(t, k); if (v == null) return null; const R = rng(t.id + k + "sec"); return EXAM_SECTIONS[k].map(() => Math.max(20, Math.min(100, Math.round((v + (R() - .5) * 26) / 5) * 5))); }
 const hbars = (rows, max, fmt, low) => `<div class="hbars">${rows.map(([l, v], k) => `<div class="hb ${k === low ? "low" : ""}"><span>${l}</span><div class="bar ${v / max < .6 ? "r" : v / max < .75 ? "a" : ""}"><i style="width:${pct(v, max)}%"></i></div><b>${fmt(v)}</b></div>`).join("")}</div>`;
 const pickC = (key, list) => { const l = list || activeC(); if (S.coh !== "ALL" && cohOf(S.coh) && l.includes(cohOf(S.coh))) return cohOf(S.coh); return cohOf(S[key]) && l.includes(cohOf(S[key])) ? cohOf(S[key]) : l[0]; };
-const cohSeg = (key, list) => S.coh !== "ALL" ? "" : `<div class="seg">${(list || activeC()).map(c => `<span class="${pickC(key, list) === c ? "on" : ""}" data-act="pickc" data-k="${key}" data-v="${c.id}">${c.id} · W${c.cw}</span>`).join("")}</div>`;
+const cohSeg = (key, list) => S.coh !== "ALL" ? "" : (list || activeC()).length > 6 ? `<div class="ctool"><span class="m small" style="font-weight:700">Cohort</span><select class="rsel" data-pk="${key}">${(list || activeC()).map(c => `<option value="${c.id}" ${pickC(key, list) === c ? "selected" : ""}>${c.id} · ${LOC(c)} · ${cst(c) === "active" ? "W" + c.cw : cst(c)}</option>`).join("")}</select></div>` : `<div class="seg">${(list || activeC()).map(c => `<span class="${pickC(key, list) === c ? "on" : ""}" data-act="pickc" data-k="${key}" data-v="${c.id}">${c.id} · W${c.cw}</span>`).join("")}</div>`;
 /* ---- Attendance › Live sessions ---- */
 function vLive() {
   const c = pickC("acoh"), ts = inC(c), past = [...Array(45).keys()].filter(i => isLive(i) && i < c.ci), next = [...Array(45).keys()].filter(i => isLive(i) && i >= c.ci).slice(0, 3);
@@ -947,7 +1078,7 @@ function vExits() {
   const byW = Array.from({ length: 9 }, (_, w) => ["Week " + (w + 1), list.filter(([, , x]) => Math.floor(x.i / 5) === w).length]);
   const avgW = list.length ? (avg(list.map(([, , x]) => Math.floor(x.i / 5) + 1))).toFixed(1) : "—";
   const mxR = Math.max(1, ...byR.map(x => x[1])), mxW = Math.max(1, ...byW.map(x => x[1]));
-  const seg = `<div class="seg"><span class="${S.xf === "all" ? "on" : ""}" data-act="xf" data-v="all">All cohorts</span>${myC().map(c => `<span class="${S.xf === c.id ? "on" : ""}" data-act="xf" data-v="${c.id}">${c.id}</span>`).join("")}</div>`;
+  const seg = `<div class="ctool"><span class="m small" style="font-weight:700">Cohort</span><select class="rsel" id="xfsel"><option value="all">All cohorts · ${myC().length}</option>${myC().map(c => `<option value="${c.id}" ${S.xf === c.id ? "selected" : ""}>${c.id} · ${LOC(c)} · ${cst(c)}${c.trainees.filter(exitOf).length ? " · " + c.trainees.filter(exitOf).length + " exited" : ""}</option>`).join("")}</select></div>`;
   const rows = list.map(([t, c, x]) => { const [r, cat] = XR(x); return `<div class="tr8" data-act="go" data-to="#/trainee/${t.id}"><div class="nm">${av(t.name, 28)}<div style="min-width:0"><span style="display:block">${t.name}</span><small class="m">${idH(t)} · ${c.id}</small></div></div><div><b>${WDi(x.i)}</b><small class="m" style="display:block">last day ${fs(c.plan[x.i])}</small></div><div>${r}<small class="m" style="display:block">${x.note ? esc(x.note) : "—"}</small></div><div>${pill(cat === "Voluntary" ? "a" : "r", cat)}</div><div>${pill("x", "Deactivated")}<small class="m" style="display:block">${x.on}</small></div></div>`; }).join("");
   return `<div class="hd"><div><div class="h1">Exits</div><div class="sub">Access is deactivated; records are kept.</div></div><div class="r">${btn(ic("dl") + "Export", "exitcsv", "", "gh")}</div></div>
 <div>${seg}</div>
@@ -1274,9 +1405,13 @@ function vGradHub() {
     return `${head}<div class="c">${ct("refresh", "Trainees moved to another cohort")}${rows ? `<div class="tlist"><div class="tr8 h"><span>Trainee</span><span>Move</span><span>Reason</span><span>Progress</span><span></span></div>${rows}</div>` : '<div class="empty">No one has been moved yet. Use “Move to cohort” on the Graduation tab or a trainee\'s page.</div>'}</div>`;
   }
   if (!list.length) return head + '<div class="c"><div class="empty">No cohorts to graduate.</div></div>';
-  const c = list.includes(cohOf(S.gcoh)) ? cohOf(S.gcoh) : list.includes(cohOf(S.coh)) ? cohOf(S.coh) : (list.find(x => x.ci === 44) || list[0]);
-  const seg = `<div class="seg">${list.map(x => `<span class="${c === x ? "on" : ""}" data-act="gcoh" data-v="${x.id}">${x.id} · ${x.fin ? "done" : "W" + x.cw}${x.ci === 44 && !x.fin ? " · today" : ""}</span>`).join("")}</div>`;
-  return `${head}<div>${seg}</div>${vGrad(c)}`;
+  const up = list.filter(isActive).sort((a, b) => a.plan[44] - b.plan[44]), done = list.filter(x => cst(x) === "completed").sort((a, b) => b.plan[44] - a.plan[44]);
+  const c = list.includes(cohOf(S.gcoh)) ? cohOf(S.gcoh) : list.includes(cohOf(S.coh)) && cohOf(S.coh).ci >= 40 ? cohOf(S.coh) : (up[0] || list[0]);
+  const chip = x => { const m = metrics(x), td = x.ci >= 44, rd = inC(x).filter(ready).length, n = inC(x).length || 1, v = td ? rd : m.proj;
+    return `<div class="gchip ${x === c ? "on" : ""} ${td ? "today" : ""}" data-act="gcoh" data-v="${x.id}" title="${x.id} · ${x.site}"><div class="gd"><span>${MON[x.plan[44].getMonth()]}</span><b>${x.plan[44].getDate()}</b></div><div class="rm"><b>${x.id}</b><span>${td ? "Graduates today" : x.ci >= 40 ? `Week 9 · ${plural(tDaysLeft(x), "day")} to go` : `W${x.cw} · ${plural(tDaysLeft(x), "day")} to go`}</span>${bar(pct(v, n), td ? "" : v / n < .85 ? "a" : "")}<small>${td ? `${rd} of ${inC(x).length} ready` : `${m.proj} of ${m.n} on course`}</small></div></div>`; };
+  const pipe = `<div class="c" style="padding:16px 18px">${ct("cal", "Graduation calendar", `<span class="m small">${plural(up.length, "active cohort")}, soonest first</span>${done.length ? `<select class="rsel" id="gcsel"><option value="">Completed · ${done.length}</option>${done.map(x => `<option value="${x.id}" ${x === c ? "selected" : ""}>${x.id} · graduated ${x.gradDate}</option>`).join("")}</select>` : ""}`)}<div class="gpipe">${up.map(chip).join("") || '<div class="empty">No active cohorts.</div>'}</div></div>`;
+  const sel = `<div class="gsel"><span class="ico">${ic(c.fin ? "cap" : "layers")}</span><div class="rm"><b>${c.id} · ${c.site}</b><span>Mentor ${c.mentor} · ${c.fin ? "graduated " + c.gradDateY : `graduation ${fd(c.plan[44])}`} · ${inC(c).length} trainees</span></div>${btn("Open cohort", "go", `data-to="#/cohort/${c.id}"`, "xs gh")}</div>`;
+  return `${head}${pipe}${sel}${vGrad(c)}`;
 }
 /* ---- Resources: organised by course ---- */
 const RT_ICON = { guide: "file", slides: "layers", checklist: "clip", handout: "file", video: "play", kit: "lab", exam: "shield", form: "clip" };
@@ -1318,7 +1453,7 @@ const VIEWS = { flow: vFlow, today: vToday, trainees: vTrainees, trainee: a => v
   plan: () => { S.stab = "plan"; return VIEWS.schedule(); } };
 let lastKey = "";
 function render() {
-  fixCoh(); const { r, a, b } = parse(), v = !activeC().length && NEEDS_COH.includes(r) ? () => vNoCohort(r) : (VIEWS[r] || vFlow), key = location.hash, old = document.getElementById("sc"), keep = key === lastKey && old ? old.scrollTop : 0;
+  MCACHE = new Map(); fixCoh(); const { r, a, b } = parse(), v = !activeC().length && NEEDS_COH.includes(r) ? () => vNoCohort(r) : (VIEWS[r] || vFlow), key = location.hash, old = document.getElementById("sc"), keep = key === lastKey && old ? old.scrollTop : 0;
   const idx = FLOW.findIndex(f => f[0] === location.hash), nx = r === "flow" ? FLOW[0] : idx >= 0 ? FLOW[idx + 1] : null;
   document.getElementById("root").innerHTML = shell(r, v(a, b)) + `<div class="pbar"><span class="tag">INSTRUCTOR PROTOTYPE</span><span class="dsel">${ic("cal")}Demo date <select id="demodate">${DEMO_DATES.map(([v, l]) => `<option value="${v}" ${v === iso(TODAY) ? "selected" : ""}>${l}</option>`).join("")}</select></span>${idx >= 0 ? `<span>· Step <b>${idx + 1} of ${FLOW.length}</b></span>` : ""}<span style="margin-left:auto"></span><span class="pb-btn fb ${FB.on ? "on" : ""}" data-act="fbmode">${ic("msg")}${FB.on ? "Feedback mode ON" : "Feedback mode"}</span><span class="pb-btn" data-act="fbpanel">${ic("clip")}Comments${FB.list().filter(f => !f.resolved).length ? " · " + FB.list().filter(f => !f.resolved).length : ""}</span><span class="pb-btn" data-act="go" data-to="#/flow">${ic("map")}Flow map</span>${idx > 0 ? `<span class="pb-btn" data-act="go" data-to="${FLOW[idx - 1][0]}">${ic("chevl")}Back</span>` : ""}${nx ? `<span class="pb-btn nx" data-act="go" data-to="${nx[0]}">Next: ${nx[1]}${ic("chev")}</span>` : ""}<span class="pb-btn" data-act="reset">${ic("refresh")}Reset</span></div>`;
   const sc = document.getElementById("sc"); if (sc) sc.scrollTop = keep; lastKey = key;
@@ -1350,7 +1485,7 @@ function certModal(t) { const c = cohOf(t.cohort);
   modal(mh("cap", "Certificate of completion", `${t.name} · ${c.id}`) + `<div class="mb"><div class="cert"><div class="eyebrow">Fiber Academy · AT&amp;T Future Fiber</div><div class="h1" style="margin:10px 0 4px">${t.name}</div><div class="m small">${t.emp ? "Employee ID " + t.emp : "Employee ID shown once issued by HR"}</div><p>has completed the <b>Reimagined New Hire Training</b> program and is certified as a Fiber Technician.</p><div class="cert-f"><div><b>${c.gradDateY}</b><span>Graduated</span></div><div><b>${c.id}</b><span>Cohort</span></div><div><b>${ME.name}</b><span>Instructor</span></div></div></div></div><div class="mf"><span class="btn gh" data-act="close">Close</span><span class="btn" data-act="pdf">${ic("dl")}Download</span></div>`, true); }
 /* ---------- actions ---------- */
 const A = {
-  go: d => { closeModal(); openDD = null; q = ""; S.drawer = null; if (d.gc) { S.gcoh = d.gc; S.gtab = "grad"; } nav(d.to); },
+  go: d => { closeModal(); openDD = null; q = ""; S.drawer = null; if (d.gc) { S.gcoh = d.gc; S.gtab = "grad"; S.gf = "all"; S.greq = -1; S.gq = ""; } nav(d.to); },
   close: () => closeModal(),
   reset: () => { if (confirm("Reset demo data?")) { S = fresh(); save(); nav("#/flow"); render(); } },
   dd: d => { openDD = openDD === d.v ? null : d.v; S.notifs = 0; render(); },
@@ -1395,7 +1530,21 @@ const A = {
       S.coverMine[cid] = { by: document.getElementById("ari").value, from: f, to: t, note: document.getElementById("arn").value.trim() }; closeModal(); render(); toast(`${S.coverMine[cid].by} will cover ${cid} · ${range(S.coverMine[cid])}`, "send"); },
     arrcancel: d => { delete S.coverMine[d.c]; closeModal(); render(); myModal(); toast(`Cover for ${d.c} cancelled`); },
   gtab: d => { S.gtab = d.v; render(); },
-  gcoh: d => { S.gcoh = d.v; render(); },
+  gcoh: d => { S.gcoh = d.v; S.gf = "all"; S.greq = -1; S.gq = ""; render(); },
+  gf: d => { S.gf = S.gf === d.v ? "all" : d.v; render(); },
+  greq: d => { S.greq = S.greq === +d.v ? -1 : +d.v; render(); },
+  gclear: () => { S.gf = "all"; S.greq = -1; S.gq = ""; render(); },
+  gradcsv: d => { const c = cohOf(d.c); dl(toCSV([["Trainee", "Employee / temp ID", "Status", ...REQ_SHORT.map(r => r[0]), "What's left"], ...c.trainees.map(t => { const R = reqs(t), L = life(t), x = { t, miss: R.map((r, j) => r[1] === false ? j : -1).filter(j => j >= 0) }; return [t.name, idOf(t), L === "active" ? (ready(t) ? "Ready" : "Not ready") : STAT[L][1], ...R.map((r, j) => (r[1] === true ? "Met" : r[1] === false ? "Not met" : "Not due") + " · " + reqShort(t, j, r[1])), L === "active" ? nextSteps(x).map(n => n[1]).join("; ") : ""]; })]), `${c.id}-graduation-checklist.csv`, "text/csv"); toast("Checklist downloaded", "dl"); },
+  cfl: d => { S.cfl = S.cfl === d.v ? "all" : d.v; S.hpage = 1; render(); },
+  hpg: d => { S.hpage = +d.v; render(); },
+  rf: d => { S.rf = d.v; render(); },
+  rsort: d => { S.rsort = d.v; render(); },
+  cohgo: d => { const c = cohOf(d.c); if (d.rs) { S.rsort = d.rs; S.rf = d.rf || "all"; }
+    if (d.tab === "ck") { S.etab = Object.assign({}, S.etab, { prog: "res" }); S.kcoh = c.id; if (d.k) S.rk = d.k; }
+    if (d.tab === "ride") { S.rtab = "res"; S.rcoh = c.id; }
+    if (d.tab === "grad") { S.gcoh = c.id; S.gtab = "grad"; S.gf = "all"; S.greq = -1; S.gq = ""; }
+    if ((d.tab === "ck" || d.tab === "ride") && S.coh !== "ALL" && cst(c) !== "archived") S.coh = c.id;
+    nav(d.to); },
   move1: d => moveModal(tr(d.id)),
   moveok: d => { const t = tr(d.id), to = cohOf(document.getElementById("mvto").value); S.move[t.id] = { i: cohOf(t.cohort).ci, to: to.id, week: to.cw, reason: +document.getElementById("mvr").value, note: document.getElementById("mvn").value.trim(), when: fs(TODAY), prog: stat(t).prog }; closeModal(); render(); toast(`${first(t.name)} moved to ${to.id} · rejoins at Week ${to.cw} · progress carried over`, "refresh"); },
   moveundo: d => { const t = tr(d.id); delete S.move[t.id]; render(); toast(`${first(t.name)} is back in ${t.cohort}`); },
@@ -1470,12 +1619,12 @@ ${n.trim() ? `<div class="bub"><b>Your notes</b>${esc(n)}</div>` : `<p class="m 
     scopeC().filter(c => !c.fin).forEach(c => c.plan.forEach((d, i) => { const lab = dLab(i); if (lab && i >= c.ci) ev += `BEGIN:VEVENT\r\nUID:fa-${c.id}-${i}\r\nDTSTAMP:${dt(TODAY)}T000000\r\nDTSTART;VALUE=DATE:${dt(d)}\r\nSUMMARY:${c.id} · ${lab}\r\nEND:VEVENT\r\n`; }));
     dl(`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Fiber Academy//Instructor//EN\r\n${ev}END:VCALENDAR`, "fiber-academy-instructor.ics", "text/calendar"); toast("Calendar file downloaded", "cal"); },
   csv: () => { dl(toCSV([["Trainee", "Employee / temp ID", "Cohort", "Today", "Attendance today", "Carried over", "Status", "Till date %", "On-time %", "Attendance %", "Absences", "Safety check", "Capstone", "Ride avg (mentor)", "Graduation ready"], ...scoped().map(t => { const s = stat(t), d = today(t), rv = rideSum(t).sub.map(x => x.avg); return [t.name, idOf(t), t.cohort, d ? d.l : "", d ? (attTaken(t) || S.att[t.id] ? ATTL[attOf(t)] : "Not taken") : "", s.open, STAT[s.status][1], s.prog, s.ontime, s.attPct, s.abs, examBest(t, "scc") ?? "", examBest(t, "cap") ?? "", rv.length ? avg(rv).toFixed(1) : "", ready(t) ? "Yes" : "No"]; })]), "fiber-academy-trainees.csv", "text/csv"); toast("Report downloaded", "dl"); },
-  finalcsv: d => { const c = cohOf(d.c); dl(toCSV([["Trainee", "Employee / temp ID", "Outcome", "On-time %", "Attendance %", "Safety check", "Capstone", "Practical", "Rides taken", "Rides evaluated", "Ride avg", "Rides below standard", "Mentor sign-off"], ...c.trainees.map(t => { const s = stat(t), r = rideSum(t); return [t.name, idOf(t), STAT[s.status][1], s.ontime, s.attPct ?? "", examBest(t, "scc") ?? "", examBest(t, "cap") ?? "", score(t, "prac") || "", r.rode.length, r.sub.length, r.avg != null ? r.avg.toFixed(1) : "", r.below.length, signed(t) ? "Yes" : "No"]; })]), `${c.id}-final-report.csv`, "text/csv"); toast("Final report downloaded", "dl"); },
+  finalcsv: d => { const c = cohOf(d.c); dl(toCSV([["Trainee", "Employee / temp ID", "Outcome", "On-time %", "Attendance %", "Safety check", "Capstone", "Practical", "Rides taken", "Rides evaluated", "Ride avg", "Rides below standard"], ...c.trainees.map(t => { const s = stat(t), r = rideSum(t); return [t.name, idOf(t), STAT[s.status][1], s.ontime, s.attPct ?? "", examBest(t, "scc") ?? "", examBest(t, "cap") ?? "", score(t, "prac") || "", r.rode.length, r.sub.length, r.avg != null ? r.avg.toFixed(1) : "", r.below.length]; })]), `${c.id}-final-report.csv`, "text/csv"); toast("Final report downloaded", "dl"); },
   pdf: () => setTimeout(() => window.print(), 200),
   copy: d => { if (navigator.clipboard) navigator.clipboard.writeText(d.t); toast("Summary copied"); },
   sendmgr: d => toast(`Summary for ${d.c} sent to the manager`, "send"),
   /* uploads */
-  upload: d => { const cid = d.c || (d.t === "sign" ? (activeC().find(c => c.ci >= 44) || curC()).id : S.coh === "ALL" ? curC().id : S.coh), c = cohOf(cid); U = { type: d.t || "scores", coh: cid, cp: c.ci > 33 ? "cap" : "scc", rows: null, opts: { release: true, alerts: true } }; modal(upModal(), true); },
+  upload: d => { const cid = d.c || (S.coh === "ALL" ? curC().id : S.coh), c = cohOf(cid); U = { type: d.t || "scores", coh: cid, cp: c.ci > 33 ? "cap" : "scc", rows: null, opts: { release: true, alerts: true } }; modal(upModal(), true); },
   tpl: d => { const t = d.t, cid = U ? U.coh : S.coh === "ALL" ? curC().id : S.coh; dl(template(t, cid, false), `${cid}-${t}-template.csv`, "text/csv"); toast("Template downloaded — pre-filled with the roster", "dl"); },
   upsample: () => { U.raw = parseCSV(template(U.type, U.coh, true)); U.file = `sample-${U.type}.csv`; U.rows = true; validate(); upRender(); },
   upback: () => { U.rows = null; upRender(); },
@@ -1485,7 +1634,7 @@ ${n.trim() ? `<div class="bub"><b>Your notes</b>${esc(n)}</div>` : `<p class="m 
     ok.forEach(r => { const t = r.t;
       if (U.type === "scores") setOv(t.id, r.att === 2 ? r.cp + "R" : r.cp, r.score);
       if (U.type === "att") { if (r.i === c.ci && !c.fin) S.att[t.id] = r.st; else { const a = Object.assign({}, ov(t).att); a[r.i] = r.st; setOv(t.id, "att", a); } }
-      if (U.type === "sign") setOv(t.id, "sign", r.b); });
+      });
     S.imports.push({ type: U.type, file: U.file, coh: U.coh, when: nowStr(), rows: U.v.length, ok: ok.length, err: U.v.length - ok.length });
     closeModal(); render(); toast(`${ok.length} row${ok.length === 1 ? "" : "s"} applied to ${U.coh}${U.v.length - ok.length ? ` · ${U.v.length - ok.length} skipped` : ""}`, "up"); },
   auto: d => { S.auto[d.k] = !S.auto[d.k]; render(); toast(`${AUTOS.find(a => a[0] === d.k)[1]} · ${S.auto[d.k] ? "on" : "off"}`, "bolt"); },
@@ -1520,6 +1669,12 @@ document.addEventListener("click", e => {
 document.addEventListener("change", e => {
   const id = e.target.id;
   if (id === "rtype") { S.rtype = e.target.value; render(); }
+  if (id === "cloc") { S.cloc = e.target.value; S.hpage = 1; render(); }
+  if (id === "csort") { S.csort = e.target.value; render(); }
+  if (id === "hyear") { S.hyear = e.target.value; S.hpage = 1; render(); }
+  if (id === "gcsel" && e.target.value) { S.gcoh = e.target.value; S.gf = "all"; S.greq = -1; S.gq = ""; render(); }
+  if (id === "xfsel") { S.xf = e.target.value; render(); }
+  if (e.target.dataset && e.target.dataset.pk) { S[e.target.dataset.pk] = e.target.value; render(); }
   if (id === "demodate") { try { localStorage.setItem("fa-instructor-demo-date", e.target.value); } catch (x) {} location.reload(); }
   if (id === "cohsel") { if (e.target.value === "NONE") return; S.coh = e.target.value; S.page = 1; S.sel = {}; S.csel = null; S.tday = "all"; render(); }
   if (id === "uptype") { U.type = e.target.value; upRender(); }
@@ -1530,6 +1685,7 @@ document.addEventListener("change", e => {
 document.addEventListener("input", e => {
   if (e.target.id === "gq") { q = e.target.value; render(); }
   if (e.target.id === "rq") { S.rq = e.target.value; const p = e.target.selectionStart; render(); const i = document.getElementById("rq"); i.focus(); i.setSelectionRange(p, p); }
+  if (e.target.id === "cq" || e.target.id === "gsq") { const id = e.target.id, k = id === "cq" ? "cq" : "gq"; S[k] = e.target.value; if (k === "cq") S.hpage = 1; const p = e.target.selectionStart; render(); const i = document.getElementById(id); if (i) { i.focus(); i.setSelectionRange(p, p); } }
   if (e.target.id === "tq") { S.tq = e.target.value; S.page = 1; const p = e.target.selectionStart; render(); const i = document.getElementById("tq"); i.focus(); i.setSelectionRange(p, p); }
 });
 document.addEventListener("keydown", e => { if (e.target.id === "fbtxt" && e.key === "Enter" && (e.ctrlKey || e.metaKey)) FB.save(); if (e.key === "Escape") { closeModal(); FB.closePop(); if (FB.on) A.fbmode(); if (S.drawer) { S.drawer = null; render(); } } if (e.target.id === "gq" && e.key === "Enter") { const f = document.querySelector(".srch-res [data-act]"); if (f) f.click(); } });

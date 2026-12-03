@@ -234,3 +234,49 @@ function courseOf(i) {
   if (w === 9 && d === 5) return "grad";
   return "ride";
 }
+
+/* ================= v13: scale — many active, completed and archived cohorts =================
+   An instructor can lead or cover 10–15 cohorts at once, with many more completed and archived. */
+(() => {
+  const A = (id, y, m, d, size, mentor, site, extra) => Object.assign({ id, start: new Date(y, m, d), size, mentor, site, status: "active", lead: "Tomás Nguyen" }, extra || {});
+  COHORTS.push(
+    /* active */
+    A("FF-HOU-2609", 2026, 8, 14, 15, "Ana Morales", "Houston · Lab C"),
+    A("FF-ARL-2609", 2026, 8, 21, 17, "Dee Williams", "Arlington · Install lab"),
+    A("FF-AUS-2610", 2026, 9, 5, 18, "Ray Ortiz", "Austin · Lab A"),
+    A("FF-ELP-2610", 2026, 9, 12, 12, "Jo Hernandez", "El Paso · Install lab"),
+    A("FF-PLA-2610", 2026, 9, 19, 14, "Kim Tran", "Plano · Install lab"),
+    A("FF-DAL-2613", 2026, 9, 26, 20, "Rob Castillo", "Dallas · Lab B"),
+    A("FF-FRS-2611", 2026, 10, 3, 16, "Sam Patel", "Frisco · Lab A"),
+    A("FF-FTW-2611", 2026, 10, 9, 16, "Sam Patel", "Fort Worth · Lab A"),
+    /* completed (graduated, not archived yet) */
+    A("FF-HOU-2607", 2026, 6, 20, 18, "Ana Morales", "Houston · Install lab", { status: "completed" }),
+    A("FF-AUS-2607", 2026, 6, 13, 16, "Ray Ortiz", "Austin · Install lab", { status: "completed" }),
+    A("FF-PLA-2608", 2026, 7, 10, 14, "Kim Tran", "Plano · Install lab", { status: "completed" }),
+    /* archived (read-only, kept for reports) */
+    A("FF-FTW-2606", 2026, 5, 8, 15, "Sam Patel", "Fort Worth · Lab A", { status: "archived" }),
+    A("FF-AUS-2605", 2026, 4, 4, 17, "Ray Ortiz", "Austin · Install lab", { status: "archived" }),
+    A("FF-PLA-2604", 2026, 3, 13, 13, "Kim Tran", "Plano · Install lab", { status: "archived" }),
+    A("FF-HOU-2604", 2026, 3, 6, 19, "Ana Morales", "Houston · Install lab", { status: "archived" }),
+    A("FF-DAL-2603", 2026, 2, 2, 21, "Rob Castillo", "Dallas · Lab B", { status: "archived" }),
+    A("FF-AUS-2602", 2026, 1, 9, 16, "Ray Ortiz", "Austin · Install lab", { status: "archived" }),
+    A("FF-HOU-2602", 2026, 1, 2, 18, "Ana Morales", "Houston · Install lab", { status: "archived" }),
+    A("FF-DAL-2601", 2026, 0, 5, 20, "Dee Williams", "Dallas · Install lab", { status: "archived" }),
+    A("FF-DAL-2511", 2025, 10, 3, 19, "Rob Castillo", "Dallas · Lab B", { status: "archived" }),
+    A("FF-HOU-2510", 2025, 9, 6, 17, "Ana Morales", "Houston · Install lab", { status: "archived" }),
+    A("FF-AUS-2509", 2025, 8, 8, 15, "Ray Ortiz", "Austin · Install lab", { status: "archived" }),
+    A("FF-DAL-2508", 2025, 7, 4, 22, "Dee Williams", "Dallas · Install lab", { status: "archived" })
+  );
+  /* archive date = 30 days after graduation (the auto-archive rule) */
+  const MN = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  COHORTS.forEach(c => { if (c.status === "archived" && !c.archivedOn) { const g = buildPlan(c.start)[44], a = new Date(g.getFullYear(), g.getMonth(), g.getDate() + 30); c.archivedOn = `${MN[a.getMonth()]} ${a.getDate()}, ${a.getFullYear()}`; } });
+  Object.assign(EXIT_SEED, {
+    "FF-ARL-2609": [[3, 12, 0, "Took a role closer to home."], [10, 26, 5, ""]],
+    "FF-ELP-2610": [[5, 9, 2, "Not comfortable at height."]],
+    "FF-HOU-2607": [[7, 15, 1, ""], [12, 30, 6, ""]],
+    "FF-AUS-2605": [[2, 11, 3, ""]],
+    "FF-DAL-2603": [[6, 19, 0, ""], [15, 33, 5, ""]],
+    "FF-DAL-2511": [[9, 24, 4, ""]],
+    "FF-DAL-2508": [[1, 7, 2, ""], [18, 28, 0, ""]]
+  });
+})();
