@@ -619,3 +619,11 @@ body:has(#fbpanel) .toasts{left:auto;right:400px;transform:none}
  .gr{grid-template-columns:minmax(0,1fr) repeat(5,26px) 110px}.gr .rc small,.gr .nxs,.gr.h span:nth-child(7){display:none}.gr.h span:not(:first-child):not(:last-child){font-size:0}
  .tr10{grid-template-columns:minmax(0,1fr) 110px}.tr10>.hide-sm,.tr10 .ra{display:none}.rqb{grid-template-columns:minmax(0,1fr) 90px}.rqb .stk{grid-column:1/-1;order:3}}
 @media (max-width:640px){.gr{grid-template-columns:minmax(0,1fr) auto}.gr>.rc,.gr.h span:not(:first-child):not(:last-child){display:none}}
+/* ================= v14: Graduation & exits · single heading, tab bar with scope ================= */
+.gbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.gbar-r{margin-left:auto;display:flex;align-items:center;gap:8px}
+.scope{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 6px 0 12px;border:1px solid var(--line);border-radius:999px;background:#fff;cursor:pointer}
+.scope:hover{border-color:#bfd3cf}
+.scope svg{width:14px;height:14px;color:var(--deep)}
+.scope select{border:none;outline:none;background:transparent;font:inherit;font-weight:800;font-size:12.5px;color:var(--navy);cursor:pointer;padding:4px 2px;max-width:260px}
+@media (max-width:900px){.gbar-r{margin-left:0;width:100%}.scope{flex:1;min-width:0}.scope select{max-width:none;width:100%}}
