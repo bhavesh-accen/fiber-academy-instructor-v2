@@ -627,3 +627,10 @@ body:has(#fbpanel) .toasts{left:auto;right:400px;transform:none}
 .scope svg{width:14px;height:14px;color:var(--deep)}
 .scope select{border:none;outline:none;background:transparent;font:inherit;font-weight:800;font-size:12.5px;color:var(--navy);cursor:pointer;padding:4px 2px;max-width:260px}
 @media (max-width:900px){.gbar-r{margin-left:0;width:100%}.scope{flex:1;min-width:0}.scope select{max-width:none;width:100%}}
+
+/* ===== v15: attendance notes ===== */
+.ap{flex-wrap:wrap}
+.ap .attn{flex:1 1 100%;border:1px solid var(--line);border-radius:9px;padding:6px 9px;font-size:12px;font-weight:600;color:var(--navy);outline:none;background:#fff}
+.ap .attn.need{border-color:#e3a5a5;background:#fffafa}
+.ap .attn:focus{border-color:var(--deep)}
+.attnote{flex:1 1 100%;font-size:11px;color:var(--mut);font-weight:600;padding-left:38px}

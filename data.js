@@ -53,12 +53,13 @@ const DAY_INFO = {
   9: [["Work on your own", 0, ""], ["Work on your own", 0, ""], ["Work on your own", 0, ""], ["Final feedback + ride review", 0, "Ride review"], ["Graduation", 0, "Graduation"]]
 };
 const RIDE_CRITERIA = ["Safety & PPE on site", "Customer greeting & professionalism", "Drop placement", "ONT install & activation", "Testing & documentation", "Clean-up & site exit", "Asks for help appropriately", "Time management"];
+/* v15 · suggested messages — in the live portal these come from the database (Admin-managed list), not from code */
 const FEEDBACK_TEMPLATES = [
-  ["Catch up today", "Hi {first}, you have {n} item(s) open from {day}. Please finish them before today's lab — I'll check in at the end of the day."],
-  ["Great progress", "Nice work this week, {first}. You're on time with everything — keep it up."],
-  ["Missed session", "Hi {first}, I didn't see you at {day}'s session. Let me know if something came up so we can plan a make-up."],
-  ["Retake booked", "Hi {first}, let's go through the exam together. Your retake opens on {next} — review the lessons linked in your result first."],
-  ["Ride follow-up", "Hi {first}, your mentor's evaluation from {day}'s ride flagged a few criteria below standard. Let's go over them before your next ride."]
+  ["Catch up today", "Hi {first}, you have {n} lesson(s) still open from {day}. Please finish them before today's lab. I'll check in with you at the end of the day."],
+  ["Great progress", "Great work this week, {first}. You're up to date with everything. Keep it up."],
+  ["Missed session", "Hi {first}, I didn't see you at {day}'s session. Please let me know what happened so we can plan a make-up."],
+  ["Retake booked", "Hi {first}, let's go through your exam together. Your retake opens on {next}. Please review the lessons linked in your result first."],
+  ["Field visit follow-up", "Hi {first}, your mentor's notes from {day}'s field visit point to a few areas to work on. Let's go over them before your next field visit."]
 ];
 /* ---- instructor + cohorts (seeded demo data) ---- */
 const ME = { name: "Tomás Nguyen", ini: "TN", role: "Instructor", site: "Dallas Training Center" };
