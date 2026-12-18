@@ -23,34 +23,34 @@ const WEEKS = [
   { n: 3, title: "Field Mentor Dispatch", segs: [["disp", "Field Mentor Dispatch", 3], ["chk", "Safety Competency Check", 1], ["disp", "Field Mentor Dispatch", 1]] },
   { n: 4, title: "Expert Path Fiber Installation · Part 1", segs: [["train", "Expert Path Fiber Installation", 5]] },
   { n: 5, title: "Expert Path Fiber Installation · Part 2", segs: [["train", "Expert Path Fiber Installation", 5]] },
-  { n: 6, title: "Onboarding · Dispatch & Ride", segs: [["disp", "Onboarding Vehicle, Tools, & Supplies", 1], ["ride", "New Hire Dispatch & Field Mentor Ride", 2], ["chk", "L1 Feedback and RIDE Observation", 1], ["ride", "New Hire Dispatch & Field Mentor Ride", 1]] },
+  { n: 6, title: "Onboarding · Dispatch & Field Visits", segs: [["disp", "Onboarding Vehicle, Tools, & Supplies", 1], ["ride", "New Hire Dispatch & Field Visit", 2], ["chk", "L1 Feedback and Field Visit Observation", 1], ["ride", "New Hire Dispatch & Field Visit", 1]] },
   { n: 7, title: "Expert Path Fiber Repair · Capstone", segs: [["train", "Expert Path Fiber Repair", 3], ["chk", "Capstone", 2]] },
-  { n: 8, title: "Leading Installs", segs: [["ride", "New Hire Dispatch & Field Mentor Ride", 3], ["chk", "L1 Feedback and RIDE Observation", 1], ["ride", "New Hire Dispatch & Field Mentor Ride", 1]] },
-  { n: 9, title: "Working Independently", segs: [["ride", "New Hire Dispatch & Field Mentor Ride", 3], ["chk", "L1 Feedback and RIDE Observation", 1], ["ride", "New Hire Dispatch & Field Mentor Ride", 1]] }
+  { n: 8, title: "Leading Installs", segs: [["ride", "New Hire Dispatch & Field Visit", 3], ["chk", "L1 Feedback and Field Visit Observation", 1], ["ride", "New Hire Dispatch & Field Visit", 1]] },
+  { n: 9, title: "Working Independently", segs: [["ride", "New Hire Dispatch & Field Visit", 3], ["chk", "L1 Feedback and Field Visit Observation", 1], ["ride", "New Hire Dispatch & Field Visit", 1]] }
 ];
 function dayType(w, d) { let k = 1; for (const s of WEEKS[w - 1].segs) { if (d >= k && d < k + s[2]) return { type: s[0], label: s[1] }; k += s[2]; } }
 const WEEK_INFO = {
   1: ["Getting started", "Orientation, then ladders and poles in the pole yard."],
   2: ["Safety first", "Voltage testing, PPE, hazards, driving and first aid, practised in the Safety Lab."],
-  3: ["Out in the field", "Mentor rides on live jobs. Safety Competency Check on Day 4."],
+  3: ["Out in the field", "Field visits with the mentor on live jobs. Safety Competency Check on Day 4."],
   4: ["Building the connection", "Expert Path Install part 1: fiber, PFP, serving terminal, premises."],
   5: ["Lights on", "Expert Path Install part 2: closeout and full install in the lab."],
-  6: ["Your own truck", "Vehicle and tools, then leading parts of real installs. Ride review Day 4."],
+  6: ["Your own truck", "Vehicle and tools, then leading parts of real installs. Field visit review Day 4."],
   7: ["Fix it right", "Repair process and lab, then the two-day Capstone."],
-  8: ["Leading the job", "Trainees lead installs. Ride review Day 4."],
-  9: ["Ready to go", "Independent jobs, final ride review, graduation."]
+  8: ["Leading the job", "Trainees lead installs. Field visit review Day 4."],
+  9: ["Ready to go", "Independent jobs, final field visit review, graduation."]
 };
 /* day titles + number of self-paced items + whether you run a lab that day */
 const DAY_INFO = {
   1: [["Welcome & orientation", 2, "Orientation + pole yard"], ["Ladders in the pole yard", 1, "Pole yard"], ["Pole climbing", 1, "Pole yard"], ["Working at height", 1, "Pole yard"], ["Climb practical", 1, "Pole yard · practical"]],
   2: [["Safety self-study", 16, ""], ["Confined spaces + Safety Lab", 7, "Lab B · Safety Fundamentals Lab"], ["Field safety & emergencies", 12, ""], ["Defensive driving + conduct", 10, "Classroom · Defensive Driving"], ["First aid & hazard communication", 3, "Classroom · First Aid / CPR / AED"]],
-  3: [["Ride with mentor", 0, ""], ["Ride with mentor", 0, ""], ["Ride with mentor", 0, ""], ["Safety Competency Check", 0, "Exam in portal"], ["Ride with mentor", 0, ""]],
+  3: [["Field visit with mentor", 0, ""], ["Field visit with mentor", 0, ""], ["Field visit with mentor", 0, ""], ["Safety Competency Check", 0, "Exam in portal"], ["Field visit with mentor", 0, ""]],
   4: [["Fiber fundamentals & the PFP", 7, "Install lab · PFP"], ["Mechanical connections & terminal", 14, "Install lab · Mechanical connections"], ["Serving terminal lab + premises", 3, "Install lab · Serving terminal"], ["Premises lab + test & turn-up", 5, "Install lab · Premises"], ["Internet & Phone", 4, "Install lab · Internet & Phone"]],
   5: [["Closeout & full install", 2, "Install lab · Expert Path Install"], ["Install practice", 0, "Install lab"], ["Install practice", 0, "Install lab"], ["Install practice", 0, "Install lab"], ["Install review", 0, "Install lab · review"]],
-  6: [["Truck, tools & supplies", 0, ""], ["Ride with mentor", 0, ""], ["Ride with mentor", 0, ""], ["Feedback + ride review", 0, "Ride review"], ["Ride with mentor", 0, ""]],
+  6: [["Truck, tools & supplies", 0, ""], ["Field visit with mentor", 0, ""], ["Field visit with mentor", 0, ""], ["Feedback + field visit review", 0, "Field visit review"], ["Field visit with mentor", 0, ""]],
   7: [["Ladders refresher lab", 0, "Pole yard · refresher"], ["Repair process", 3, ""], ["Repair lab", 0, "Install lab · Expert Path Repair"], ["Capstone · written", 0, "Exam in portal"], ["Capstone · practical", 0, "Install lab · practical"]],
-  8: [["Lead installs", 0, ""], ["Lead installs", 0, ""], ["Lead installs", 0, ""], ["Feedback + ride review", 0, "Ride review"], ["Lead installs", 0, ""]],
-  9: [["Work on your own", 0, ""], ["Work on your own", 0, ""], ["Work on your own", 0, ""], ["Final feedback + ride review", 0, "Ride review"], ["Graduation", 0, "Graduation"]]
+  8: [["Lead installs", 0, ""], ["Lead installs", 0, ""], ["Lead installs", 0, ""], ["Feedback + field visit review", 0, "Field visit review"], ["Lead installs", 0, ""]],
+  9: [["Work on your own", 0, ""], ["Work on your own", 0, ""], ["Work on your own", 0, ""], ["Final feedback + field visit review", 0, "Field visit review"], ["Graduation", 0, "Graduation"]]
 };
 const RIDE_CRITERIA = ["Safety & PPE on site", "Customer greeting & professionalism", "Drop placement", "ONT install & activation", "Testing & documentation", "Clean-up & site exit", "Asks for help appropriately", "Time management"];
 /* v15 · suggested messages — in the live portal these come from the database (Admin-managed list), not from code */
@@ -119,7 +119,7 @@ const LESSON_MAP = {
 };
 /* self-paced lesson count per day now comes from the map (keeps every screen consistent) */
 Object.keys(DAY_INFO).forEach(w => DAY_INFO[w].forEach((d, k) => { const m = LESSON_MAP[w + "-" + (k + 1)]; if (m) d[1] = m.reduce((a, x) => a + x[1].filter(l => l[1] === "s").length, 0); }));
-/* L1 feedback survey (trainee answers at each ride review) */
+/* L1 feedback survey (trainee answers at each field visit review) */
 const L1_QUESTIONS = ["Overall, this week's training prepared me for live work.", "My field mentor explained each step before I did it.", "I feel ready to complete a standard install on my own.", "The lessons were the right length for one day."];
 const L1_COMMENTS = ["More time on ONT activation would help.", "Mentor was great at explaining each step.", "The repair lab felt rushed.", "Would like a cheat-sheet for test results.", "Driving between jobs took most of the day.", "Loved leading the customer conversation.", "Need more practice splicing before going solo.", "Lessons on Day 2 were too long for one day.", "", "", ""];
 const EXAM_SECTIONS = { scc: ["Electrical safety", "Gloves, blankets & FVD", "PPE & respirators", "Ladders & poles", "Asbestos & hazards"], cap: ["Install process", "Testing & turn-up", "Repair process", "Customer & closeout"] };
@@ -127,7 +127,7 @@ const EXAM_SECTIONS = { scc: ["Electrical safety", "Gloves, blankets & FVD", "PP
 /* ================= Evaluations =================
    Two separate kinds, never mixed:
    · Program checkpoints — the INSTRUCTOR rates fixed parameters and releases (practicals + exams)
-   · Ride-along evaluations — the MENTOR evaluates EVERY ride on the RIDE criteria and submits it.
+   · Field visit evaluations — the MENTOR evaluates EVERY field visit on the field visit criteria and submits it.
      The instructor only views them (scores stay hidden until the mentor submits). */
 const SCALE = {
   4: ["Not yet", "Developing", "Proficient", "Exceeds"],
@@ -148,8 +148,8 @@ const EVALS = [
     params: [["Safety & site setup", "PPE, voltage test, work-area protection before starting"], ["Drop placement & workmanship", "Neat, secure drop that follows the standard"], ["Connectorization", "Scopes, cleans and connects fiber correctly first time"], ["Test & turn-up", "Runs the tests, reads results and activates service"], ["Documentation & closeout", "Completes job notes, photos and closeout in the tools"], ["Customer interaction", "Greets, explains the work and hands over clearly"]] }
 ];
 const RIDE_DESC = ["PPE on, voltage test done, work area protected", "Introduces self, explains the visit, respectful", "Drop routed and secured to standard", "ONT mounted, powered and activated", "Tests run and job notes / photos complete", "Site left clean; customer walked through", "Asks the mentor at the right moments", "Keeps to the job time without cutting corners"];
-const RIDE_RULE = "Meets standard = average 3 or more and no criterion at 1. Every ride is evaluated by the mentor.";
-/* L1 feedback (trainee survey) is collected on the ride-review days — separate from ride evaluations */
+const RIDE_RULE = "Meets standard = average 3 or more and no criterion at 1. Every field visit is evaluated by the mentor.";
+/* L1 feedback (trainee survey) is collected on the field visit review days — separate from field visit evaluations */
 const L1_POINTS = [{ k: "l6", wk: 6, i: 28 }, { k: "l8", wk: 8, i: 38 }, { k: "l9", wk: 9, i: 43 }];
 const RIDE_CANCEL = ["Mentor's truck out of service", "Severe weather", "Customer cancelled the jobs"];
 /* ---- trainee exits (left the program before graduating) ---- */
@@ -181,7 +181,7 @@ const MAT_LIB = {
   inst:   [["Install lab facilitator guide", "guide", "Lab stations and order of tasks"], ["Expert Path Install slides", "slides", "Process walk-through"], ["Install lab task checklist", "checklist", "Per trainee"], ["Equipment list · install lab", "kit", "Scopes, cleaners, OLTS, ONTs, drops"], ["Expert Path install quick card", "handout", "Pocket reference"], ["TRUE Fiber results demo", "video", "6 min"]],
   repair: [["Repair lab facilitator guide", "guide", "Fault scenarios and answer key"], ["Expert Path Repair slides", "slides", "Process walk-through"], ["Fiber drop repair kit checklist", "checklist", "Per station"], ["Fault scenario cards", "handout", "Set of 8"]],
   exam:   [["Exam proctor guide", "guide", "Rules, timing, retake policy"], ["Demonstration rubric", "form", "Fixed parameters for your rating"], ["Room setup checklist", "checklist", "Laptops, ID check"]],
-  ride:   [["Ride day brief for mentors", "guide", "Shared with the mentor"], ["Ride-along safety reminders", "handout", "Trainee pre-ride card"]],
+  ride:   [["Field visit brief for mentors", "guide", "Shared with the mentor"], ["Field visit safety reminders", "handout", "Trainee pre-visit card"]],
   grad:   [["Graduation run sheet", "guide", "Order of the day"], ["Certificates print pack", "form", "One per graduate"]]
 };
 function materialsFor(i) {
@@ -216,7 +216,7 @@ const COURSES = [
   { id: "fmd", name: "Field Mentor Dispatch", weeks: [3], keys: ["ride"] },
   { id: "install", name: "Expert Path Fiber Installation", weeks: [4, 5], keys: ["inst"], extra: [["Fiber splicing refresher", "video", "12 min · for your own practice"]] },
   { id: "onboard", name: "Onboarding Vehicle, Tools & Supplies", weeks: [6], keys: [], extra: [["Vehicle, tools & supplies checklist", "checklist", "Truck stock list"], ["Daily truck check guide", "guide", "Pre-trip inspection steps"]] },
-  { id: "ride", name: "New Hire Dispatch & Field Mentor Ride", weeks: [6, 8, 9], keys: ["ride"], extra: [["RIDE criteria explained", "handout", "The 8 criteria mentors rate"]] },
+  { id: "ride", name: "New Hire Dispatch & Field Visit", weeks: [6, 8, 9], keys: ["ride"], extra: [["Field visit criteria explained", "handout", "The 8 criteria mentors rate"]] },
   { id: "repair", name: "Expert Path Fiber Repair", weeks: [7], keys: ["repair"] },
   { id: "checks", name: "Safety Competency Check & Capstone", weeks: [3, 7], keys: ["exam"] },
   { id: "grad", name: "Graduation", weeks: [9], keys: ["grad"] },
