@@ -47,7 +47,7 @@ function fresh() {
   return {
     lessons: st, late: { "w2-04": true }, week: CUR_W, open: {}, showAll: {}, courseSeg: "all", cal: { y: 2026, m: 10 }, pplPage: 1, pplQ: "", resCat: "All", dark: false, step: 0,
     exam: { state: "idle", ans: {}, idx: 0, secs: 2700, attempt: 1 }, l1: { state: "idle", ans: {} },
-    coach: { ack: {}, replies: {}, asks: [] }, rideReqs: [], openedAt: {}, attest: {}, relAuto: false,
+    coach: { ack: {}, replies: {}, asks: [] }, rideReqs: [], openedAt: {}, attest: {}, relAuto: FA_CTX.mode === "upskilling",
     notifs: [
       { t: "1 lesson is behind", s: "Asbestos: Preventing Exposure (Week 2 · Day 1)", unread: true, go: "#/day/2-1" },
       { t: "Note from " + FA_CTX.coach + "", s: "About catching up before your lab", unread: true, go: "#/coaching" },

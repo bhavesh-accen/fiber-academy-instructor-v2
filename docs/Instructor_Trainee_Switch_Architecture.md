@@ -1,6 +1,6 @@
 # Instructor ⇄ Trainee switch — design and architecture plan
 
-**Status:** proposal for team review · **Inputs:** `Fiber_Academy_v2_PRD 1.docx` (v1.0 draft), the trainee prototype (`fiber-trainee-v2`), the instructor prototype (this repo, `main` at `8e7b73a`), the admin and mentor prototypes, and the v2 API docs (`Fiber Portal - API Docs`).
+**Status:** v1.1, refined proposal for team review. The PRD is a reference, not a constraint: where it is wrong or silent for this feature, this plan says so (§1.2). A brief Word version is in `Instructor_Trainee_Switch_Plan.docx`. · **Inputs:** `Fiber_Academy_v2_PRD 1.docx` (v1.0 draft), the trainee prototype (`fiber-trainee-v2`), the instructor prototype (this repo, `main` at `8e7b73a`), the admin and mentor prototypes, and the v2 API docs (`Fiber Portal - API Docs`).
 **Scope:** how an instructor switches to the Trainee persona, which cohort (if any) they are tagged to, how the switched view mimics the trainee portal, and an architecture that scales. The same mechanism covers every persona (PRD ON-04a), not just instructors.
 
 ---
@@ -13,6 +13,8 @@
 | **Is it a separate view?** | **No separate app and no separate copy.** It is the real Trainee module, rendered under the Trainee persona. Only a thin context layer changes: the person's name and cohort, a "Back to Instructor" control, and a few hidden items. |
 | **How does the switch work?** | One sign-in, one token. The persona is chosen by the **URL** (`/trainee/...` or `/instructor/...`), not stored in the token or on the server. A persona chip in the header lists the person's personas with their state (active, waiting for approval, not requested). |
 | **Does the progress count?** | It is **real and tracked** (PRD D-02 recommendation), but **excluded from every report, manager email and alert**. One cohort-type flag drives that. |
+| **Which personas does an instructor switch between?** | **Instructor and Trainee only.** No Mentor or other rows are shown to an instructor. The persona mechanism stays generic underneath, so other roles can use it later. |
+| **What do they actually study?** | A dedicated **self-study track** (self-paced lessons and auto-marked knowledge checks). Instructor-led sessions, field visits and instructor-marked practicals have nobody to run or mark them, so they are not in the track. This refines PRD TR-08 (§1.2). |
 | **What about the old "sample run"?** | It becomes the same thing. "Start over" restarts the upskilling cohort. A time-travel "Next day" button stays in demo environments only. |
 | **Does the plan survive if the client says no to D-02?** | Yes. The persona layer is unchanged. Only the *context provider* is swapped for a sandbox one (in memory, not saved). See §5.5. |
 
@@ -41,7 +43,19 @@ Minimum schema change: **one column** (`fiber_cohort.cohort_type`) plus one uniq
 3. **Three API path styles exist.** `/api/v2/trainee/me/...` (Dashboard, Plan, Climb docs: "no trainee id in the URL"), `/api/v2/users/trainees/{traineeId}/...` (holiday/graduated change doc, which says keep whichever is implemented), and `/api/v2/users/instructors/{instructorId}/...`. Decide before building the switch. Recommendation in §6.3.
 4. **G-07 is stale.** A mentor prototype now exists (`fiber-mentor-v2`). It has no persona switcher, so the shared switcher component (§4) applies to it too.
 5. **Co-instructors (D-01).** The Admin prototype already supports one lead plus any number of co-trainers; the Instructor prototype supports lead plus cover only. This affects what the Instructor persona's cohort scope looks like, not the Trainee switch, but both must be settled together (§5.1).
-6. **Instructor facilitator.** An upskilling trainee has nobody to coach or rate them. PRD is silent (see decisions D-U3, D-U4 in §10).
+6. **Instructor facilitator.** An upskilling trainee has nobody to coach or rate them. PRD is silent (see decisions D-U3, D-U4 in §12).
+
+### 1.2 Where this plan deliberately departs from the PRD
+
+| # | PRD says | This plan | Why |
+|---|---|---|---|
+| 1 | TR-05: gating applies to trainees only; instructors always see every week. | Gating follows the **enrollment** the person is acting under, not their role. | An instructor in Trainee view must experience the real program; role-based gating makes the view unrepresentative. |
+| 2 | TR-08: the instructor goes through the program as a participant. | They take a **self-study track**: self-paced lessons and knowledge checks only. | The full program includes labs, field visits and instructor-marked practicals. In a cohort of one nobody runs them, and an instructor must never mark themselves. |
+| 3 | Checkpoints are marked and released by the instructor. | In upskilling, exams are **auto-marked and shown instantly** (the existing "results shown instantly" setting). | No independent marker exists; avoids a conflict of interest and a support queue. |
+| 4 | Graduation yields the Certified Fiber Technician certificate. | Upskilling ends with a **completion record**, never the technician certificate. | The certificate attests field competence validated by mentors and instructors. Self-study cannot prove that. |
+| 5 | D-02 leaves progress tracking open. | Decided here as **tracked, visible to the person and to Admin only**, excluded from reports. | A sandbox gives no value (nothing to resume) and keeps the duplicate UI the PRD already flags as a gap (G-06). The fallback in §5.5 stays available. |
+| 6 | "Upskilling cohort" is undefined (D-02). | Defined as a **personal cohort of one**, created on request (§5.3, App. A). | Reuses plan generation, gating, holidays and graduated state with no new code path. |
+| 7 | Persona switcher shows every persona incl. locked ones (ON-04a). | An instructor sees **only Instructor and Trainee**. | A locked row for a role the person never asked for is noise. The locked state is kept for requested personas. |
 
 ---
 
@@ -147,7 +161,8 @@ A **persona** is a capability. A **context** is the data scope that persona oper
 
 - Same table as every cohort, with `cohort_type = 'UPSKILLING'` (default `'STANDARD'`). Additive; v1 ignores it.
 - **Provisioning** (first "Start my training"): create cohort (`code` like `FF-UPS-<site>-<yyMM>-<seq>`, site and holiday calendar from the instructor's training center, template = Admin-published template, start = chosen date or next training day) → generate the 45-day plan → create the enrollment. One transaction, idempotent.
-- **Template.** Default is the published 9-week program. If the client wants only self-paced content and knowledge checks, Admin publishes a second template ("self-study track"). This is data, not schema (CO-04/CO-05 already support several templates).
+- **Template.** Admin publishes one **self-study track** template (self-paced lessons and auto-marked knowledge checks; no labs, field visits or instructor-marked practicals). This is data, not schema (CO-04/CO-05 already support several templates). The template **version is pinned** on the cohort at creation, so a later program edit never changes a run in progress.
+- **Pace.** v1 uses the same dated plan and completion-based week gating as a trainee, starting on the date the instructor picks. Open pace (no calendar, gate by completion only) is a later option (D-U6) because it needs a new plan model.
 - **Lifecycle.** Active → Graduated (read-only, existing `readOnly` state and `TraineeWriteGuard`) → archived after the configured delay (CO-11). *Restart* withdraws the current enrollment and provisions a fresh cohort. History is kept.
 - **Conflict guard.** A person may not hold an enrollment and an instructor assignment on the same cohort. Enforced in the service and covered by a test.
 - **One active enrollment per person.** MySQL 8 has no partial unique index, so use a generated column:
@@ -162,11 +177,13 @@ A **persona** is a capability. A **context** is the data scope that persona oper
 | Manager emails and weekly scorecards (EV-03, CM-04, RP-05) | Yes | No |
 | Mentor pairing (FV-*) | Yes | None |
 | Auto-marked exams and knowledge checks | Yes | Yes |
-| Practicals and field-visit evaluations | Yes | Not applicable by default |
+| Instructor-marked checkpoints (for example Safety Competency Check) | Marked and released by the instructor | **Auto-marked, results shown instantly** (no self-marking) |
+| Practicals and field-visit evaluations | Yes | Not in the track |
+| Who can see the progress | Instructor, Admin, manager (shared updates) | The person and Admin only |
 | Week gating (TR-04) | Yes | Yes |
 | Appears in instructor insights, Admin reports, executive reports (RP-01…03) | Yes | **No** (Admin can opt in with a filter) |
 | Appears in an instructor's cohort selector (CV-05) | By assignment | Never |
-| Certificate | Yes | Completion record, optional (D-U2) |
+| Certificate | Certified Fiber Technician | **Completion record only**, never the technician certificate (§1.2 #4) |
 
 Stored as `UPSKILLING_*` keys in `fiber_central_config` (the table the API docs already use for thresholds).
 
@@ -217,6 +234,8 @@ Browser ──(Entra ID token)──► API gateway
     { "code": "MENTOR", "state": "PENDING_APPROVAL" }
   ] } }
 ```
+An instructor's list contains only the personas they hold or have requested (Instructor, Trainee). `badge` is **optional and deferred to Phase 3**: it needs a cross-module count per persona, so v1 returns state only and the chip shows no counts.
+
 `state`: `ACTIVE · PENDING_APPROVAL · REJECTED · NOT_REQUESTED`. When enrolled, `enrollment` is `{ enrollmentId, cohortCode, cohortType, programPct, status }`.
 
 **`POST /api/v2/users/me/upskilling`**: body `{ templateCode?, startDate? }` · header `Idempotency-Key`. `201` on create, `200` with the existing enrollment if one is active. Errors: `403 PERSONA_NOT_ALLOWED`, `422 TEMPLATE_NOT_PUBLISHED`, `409 CONFLICT_OF_INTEREST`.
@@ -365,8 +384,9 @@ How the switch behaves in the prototype:
 | ID | Question | Recommended default | Owner |
 |---|---|---|---|
 | **D-02** | Real tracked progress, excluded from reports? | Yes (PRD recommendation). Fallback in §5.5. | Client |
-| D-U1 | Which items apply in upskilling: full program, or self-paced lessons and knowledge checks only? | Publish a "self-study track" template; instructor-led, field and practical items hidden. | Client |
-| D-U2 | Certificate or completion record on finishing? | Completion record; certificate only if the client asks. | Client |
+| D-U1 | Which items apply in upskilling? | **Decided in this plan:** a self-study track (self-paced lessons and knowledge checks). Client to confirm the content list. | Client |
+| D-U2 | Certificate or completion record on finishing? | **Decided in this plan:** completion record only; never the technician certificate. | Client to confirm |
+| D-U6 | Dated plan or open pace? | Dated plan in v1 (reuses the plan model); open pace later if instructors find the calendar too rigid. | Team |
 | D-U3 | Who facilitates an upskilling trainee (coaching, support)? | No coaching by default; Support card points to Admin. Optional named facilitator later. | Client / team |
 | D-U4 | Can Admin see upskilling progress? | Yes, in a dedicated filter, never in standard reports. | Team |
 | D-U5 | Allow several restarts? | Yes; history kept; one active at a time. | Team |
@@ -374,6 +394,17 @@ How the switch behaves in the prototype:
 | API-1 | Trainee path style. | `/api/v2/trainee/me/...` | Team |
 
 ---
+
+## 13. Risks
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| Upskilling data leaks into a report | Wrong numbers sent to managers | One reportable view, build-failing architecture test, acceptance check (§6.5, §11). |
+| Cohort-of-one clutter in admin lists | Admin screens slow and noisy | Default `STANDARD` filter, server-side paging. |
+| Self-study track content is thin | Instructors drop out | Content review with the client (D-U1); track is data, so it can change without a release. |
+| Trainee prototype copy drifts from the original | Instructor sees an outdated trainee view | Sync script; long term, one shared trainee module (§7.1). |
+| D-02 reversed late | Rework of the Trainee context | Context provider split (§5.5); persona layer unaffected. |
+| Instructors feel watched | Low adoption | Progress visible to the person and Admin only (§5.4). |
 
 ## Appendix A. Draft PRD text to add
 
