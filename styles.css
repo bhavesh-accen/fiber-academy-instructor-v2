@@ -636,9 +636,6 @@ body:has(#fbpanel) .toasts{left:auto;right:400px;transform:none}
 .attnote{flex:1 1 100%;font-size:11px;color:var(--mut);font-weight:600;padding-left:38px}
 
 /* ===== v16 · grouped sidebar, persona switcher, cohort set-up, cover & access, trainee view ===== */
-.psw{display:flex;margin:2px 14px 6px;padding:3px;border:1px solid #e3ecea;border-radius:12px;background:#fff;gap:2px}
-.psw span{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 6px;border-radius:9px;font-size:12px;font-weight:800;color:var(--mut);white-space:nowrap}
-.psw span em{font-style:normal}.psw span.on{background:var(--navy);color:#fff}.psw span:not(.on):hover{background:#f0f6f5}
 .ml0{height:4px}
 .mlg{display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none;border-radius:8px}
 .mlg:hover{color:#5f7672}.mlg .mch{margin-left:auto;display:inline-flex;transition:transform .15s}.mlg .mch.op{transform:rotate(90deg)}
@@ -658,13 +655,7 @@ body:has(#fbpanel) .toasts{left:auto;right:400px;transform:none}
 .dz{display:flex;align-items:center;gap:12px;border-color:#f3d6d6}.dz .rm b{display:block;color:#8a2a2a}.dz .rm span{font-size:12.5px;color:var(--mut);font-weight:600}.dz .btn{margin-left:auto}
 .ico.w{background:#fff1d6;color:#9a5b00}
 /* trainee view (blue, like the trainee portal) */
-.app.pv{--deep:#1d4ed8;--tint:#e8efff;--tint2:#cfdcff;--navy:#0b1f4a;grid-template-rows:1fr}
-.pvsb .brand small{color:#1d4ed8}
-.pvbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 28px;background:#0b1f4a;color:#e6ecff;font-size:13px;font-weight:600}
-.pvbar svg{width:16px;height:16px}.pvbar b{color:#fff}.pvbar .btn{margin-left:auto;background:#fff;color:#0b1f4a;border-color:#fff}
-.pvpick{display:flex;align-items:center;gap:6px;font-weight:700}.pvpick select{border-radius:8px;border:none;padding:5px 8px;font-weight:700;font-family:inherit}
-.row.pvcur{background:#f3f6ff;border-radius:10px}
-@media (max-width:900px){.psw{flex-direction:column;margin:4px 6px}.psw em{display:none}.mlg{justify-content:center;padding:6px 0}.mlg>span:first-child,.mlg .mdot{display:none}.mlg .mch{margin:0}.ml0{display:none}.pvbar{padding:10px 14px}}
+@media (max-width:900px){.mlg{justify-content:center;padding:6px 0}.mlg>span:first-child,.mlg .mdot{display:none}.mlg .mch{margin:0}.ml0{display:none}}
 .wz .c{display:flex;flex-direction:column;gap:14px}.wz .c .fld{margin:0}
 .rm strong{color:var(--navy);font-weight:800}
 
@@ -750,11 +741,38 @@ details.howto li{padding-left:4px;line-height:1.5}
 .steps3>div>span{display:block;min-width:0;line-height:1.6;overflow-wrap:anywhere}.steps3>div>span b{font-weight:800;color:inherit}.steps3 .btn{margin-right:4px;vertical-align:middle}
 
 /* ===== v20 · field visits rename · trainee view preview (not counted) ===== */
-.pvn{font-size:11.5px;font-weight:800;background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:4px 10px;white-space:nowrap}
-.lrow.pvl{cursor:pointer;border-radius:8px}.lrow.pvl:hover{background:#f3f6ff}
-.pvles{border:1px dashed #c9d6f5;border-radius:14px;background:#f6f8ff;height:170px;display:grid;place-items:center}
-.pvlv{display:flex;flex-direction:column;align-items:center;gap:4px;color:#1d4ed8;text-align:center}.pvlv b{color:#0b1f4a;font-size:14px}.pvlv span{font-size:12px;color:var(--mut);font-weight:600}
-.pvack em{font-style:normal}
-@media (max-width:900px){.pvn{order:5}}
-.pvbar>svg{flex:none}.pvbar>span:not(.pvn):not(.btn){flex:1 1 380px;min-width:0}.pvbar .btn{flex:none}
-.pvday{font-size:12px;font-weight:800;color:#fff;white-space:nowrap}
+
+/* ===== v23 · persona chip + Trainee persona host ===== */
+.pchip{display:flex;align-items:center;gap:9px;padding:3px 10px 3px 3px;border:1px solid var(--line);border-radius:999px;background:#fff;cursor:pointer;user-select:none;color:var(--navy)}
+.pchip:hover{background:#f6faf9;border-color:#cfe0dd}
+.pchip .pa{width:32px;height:32px;border-radius:50%;background:var(--deep);color:#fff;display:grid;place-items:center;font-weight:800;font-size:12px;flex:none}
+.pchip .pt{display:flex;flex-direction:column;line-height:1.15;text-align:left;min-width:0}
+.pchip .pt b{font-size:12.5px;font-weight:800}.pchip .pt small{font-size:11px;color:var(--mut);font-weight:600;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pchip>svg{color:var(--mut);flex:none}
+.pchip.tr{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.28);color:#fff}.pchip.tr:hover{background:rgba(255,255,255,.18)}
+.pchip.tr .pa{background:#0568ae}.pchip.tr .pt small,.pchip.tr>svg{color:#bcd3ea}
+.pmenu{width:340px}.pmenu .prow{cursor:pointer;align-items:center;color:var(--navy)}
+.pmenu .prow .ico{width:34px;height:34px;border-radius:10px;background:var(--tint);color:var(--deep);display:grid;place-items:center;flex:none}
+.pmenu .prow b{display:block;font-size:13.5px}.pmenu .prow span:not(.ico):not(.pill){font-size:12px;color:var(--mut);font-weight:600}
+.pmenu .prow.cur{background:var(--tint)}.pmenu .prow.cur>svg{color:var(--deep)}
+.pmenu .prow.lock{opacity:.6;cursor:default}.pmenu .prow.lock:hover{background:none}
+.pmenu .pnote{display:flex;gap:8px;align-items:flex-start;padding:10px 16px;background:var(--soft);font-size:11.5px;color:var(--mut);font-weight:600;line-height:1.45}.pmenu .pnote svg{margin-top:2px;flex:none}
+@media (max-width:900px){.pchip .pt{display:none}.pchip{padding:3px}.pmenu{width:300px}}
+/* Trainee persona: host bar + the embedded trainee portal */
+.tvh{height:calc(100vh - 54px);display:flex;flex-direction:column;background:var(--paper)}
+.tvbar{height:64px;flex:none;background:#0b1f4a;color:#e6ecff;display:flex;align-items:center;gap:18px;padding:0 24px;position:relative;z-index:60}
+.tvb-b{display:flex;align-items:center;gap:10px}.tvb-b svg{width:30px;height:30px;flex:none}.tvb-b b{display:block;color:#fff;font-size:14px}.tvb-b small{display:block;color:#7fb6e6;font-size:10px;font-weight:800;letter-spacing:.9px}
+.tvb-c{display:flex;align-items:center;gap:12px;font-size:13px;font-weight:600;min-width:0;flex:1;overflow:hidden;white-space:nowrap}.tvb-c b{color:#fff}
+.tvb-c em{font-style:normal;display:inline-flex;gap:5px;align-items:center;font-size:11.5px;font-weight:700;background:rgba(255,255,255,.12);padding:4px 10px;border-radius:999px}
+.tvbar .tr{margin-left:0;gap:10px}
+.tvb-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.28);color:#fff;font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap;user-select:none}.tvb-btn:hover{background:rgba(255,255,255,.14)}
+.tvstart{flex:1;overflow:auto;display:grid;place-items:center;padding:28px}
+.tvcard{max-width:640px;padding:34px 38px;text-align:left}
+.tvcard .ico.big{width:60px;height:60px;border-radius:18px;background:#e8f1fb;color:#0568ae;display:grid;place-items:center;margin-bottom:14px}
+.tvcard .sub{margin:6px 0 16px;font-size:14px;line-height:1.55}
+.tvfacts{display:grid;gap:12px;margin:6px 0 22px}.tvfacts>div{display:flex;gap:12px;align-items:flex-start;font-size:13.5px;line-height:1.5;color:var(--navy)}.tvfacts svg{color:#0568ae;flex:none;margin-top:2px}
+.tvact{display:flex;gap:10px}.tvact .btn:not(.gh){background:#0568ae;border-color:#0568ae}.tvact .btn.gh{color:#0568ae;border-color:#bcd3ea}
+.tvnote{margin-top:16px;padding-top:12px;border-top:1px dashed var(--line)}
+#trframe{position:fixed;left:0;right:0;top:64px;bottom:54px;width:100%;height:calc(100% - 118px);border:0;background:#fff;z-index:40;display:none}#trframe.on{display:block}
+@media (max-width:1100px){.tvb-c em{display:none}}
+@media (max-width:900px){.tvb-c{display:none}.tvbar{gap:10px;padding:0 14px}.tvbar .tr{margin-left:auto}.tvb-btn{padding:7px 10px}}
