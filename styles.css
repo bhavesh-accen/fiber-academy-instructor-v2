@@ -755,7 +755,7 @@ details.howto li{padding-left:4px;line-height:1.5}
 .pmenu .prow .ico{width:34px;height:34px;border-radius:10px;background:var(--tint);color:var(--deep);display:grid;place-items:center;flex:none}
 .pmenu .prow b{display:block;font-size:13.5px}.pmenu .prow span:not(.ico):not(.pill){font-size:12px;color:var(--mut);font-weight:600}
 .pmenu .prow.cur{background:var(--tint)}.pmenu .prow.cur>svg{color:var(--deep)}
-.pmenu .prow.lock{opacity:.6;cursor:default}.pmenu .prow.lock:hover{background:none}
+
 .pmenu .pnote{display:flex;gap:8px;align-items:flex-start;padding:10px 16px;background:var(--soft);font-size:11.5px;color:var(--mut);font-weight:600;line-height:1.45}.pmenu .pnote svg{margin-top:2px;flex:none}
 @media (max-width:900px){.pchip .pt{display:none}.pchip{padding:3px}.pmenu{width:300px}}
 /* Trainee persona: host bar + the embedded trainee portal */

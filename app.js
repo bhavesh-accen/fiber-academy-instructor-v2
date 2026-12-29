@@ -1889,12 +1889,11 @@ const personaChip = cur => { const t = cur === "trainee";
   return `<span class="pchip ${t ? "tr" : ""}" data-act="pdd" title="Switch persona" aria-haspopup="menu"><span class="pa">${ME.ini}</span><span class="pt"><b>${t ? "Trainee" : "Instructor"}</b><small>${t ? "My training" : esc(ME.name)}</small></span>${ic("chev", 12)}</span>`; };
 function personaMenu(cur) {
   const st = trState(), n = activeC().length;
-  const row = (on, i, ttl, sub, act, end) => `<div class="dd-item prow ${on ? "cur" : ""} ${act ? "" : "lock"}" ${act ? `data-act="persona" data-v="${act}"` : ""}><span class="ico">${ic(i)}</span><div style="flex:1"><b>${ttl}</b><span>${sub}</span></div>${end || ""}</div>`;
+  const row = (on, i, ttl, sub, act, end) => `<div class="dd-item prow ${on ? "cur" : ""}" ${act ? `data-act="persona" data-v="${act}"` : ""}><span class="ico">${ic(i)}</span><div style="flex:1"><b>${ttl}</b><span>${sub}</span></div>${end || ""}</div>`;
   const tsub = st === "none" ? "Not started · take the program yourself" : st === "done" ? "Completed · 100%" : `My training · <span class="pt-pct">${S.tr.pct}%</span>`;
   return `<div class="dd-panel pmenu" role="menu"><div class="hdr">Switch persona<span class="m small" style="margin-left:auto">${esc(ME.name)}</span></div>
 ${row(cur === "instructor", "badge", "Instructor", n ? plural(n, "active cohort") + " · " + plural([...new Set(activeC().map(LOC))].length, "site") : "No active cohort", "instructor", cur === "instructor" ? ic("check", 16) : "")}
 ${row(cur === "trainee", "cap", "Trainee", tsub, "trainee", cur === "trainee" ? ic("check", 16) : st === "none" ? '<span class="pill t">Start</span>' : "")}
-${row(false, "lock", "Mentor", "Waiting for approval", "", '<span class="pill x">Pending</span>')}
 <div class="pnote">${ic("lock", 12)}<span>Your Trainee persona runs in a personal upskilling cohort. It is not part of any cohort you teach and is left out of every report.</span></div></div>`;
 }
 function meShell() { /* the Trainee persona: a slim host bar; the trainee portal itself is the iframe (see trFrame) */

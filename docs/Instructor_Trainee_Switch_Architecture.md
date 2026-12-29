@@ -83,9 +83,6 @@ A **persona chip** in the top bar (left of notifications), identical in all five
                               │ Switch view                   │
                               │ ● Instructor        3 alerts  │  ← current
                               │ ○ Trainee    My training · 40%│
-                              │ ○ Mentor   Waiting for approval  (locked)
-                              │ ─────────────────────────────  │
-                              │ Request another persona…      │
                               └───────────────────────────────┘
 ```
 
@@ -287,7 +284,7 @@ The prototypes are separate single-file apps, so the goal is the same: **embed t
 | 6 Chip in other prototypes | Not done | Only the instructor prototype has the chip. |
 
 How the switch behaves in the prototype:
-- **Persona chip** in the header (replaces the old sidebar toggle). Menu rows: Instructor, Trainee (Not started, then "My training · %"), and a locked "Mentor · Waiting for approval" row (PRD ON-04a).
+- **Persona chip** in the header (replaces the old sidebar toggle). Menu rows: Instructor and Trainee only (Not started, then "My training · %"). Instructors do not get a Mentor row; the locked "waiting for approval" state (PRD ON-04a) stays in the design for personas a person has requested.
 - **First time:** the Trainee persona shows a start page explaining the personal upskilling cohort ("Your own cohort", "Not counted", "Switch any time"). **Start my training** creates the cohort-of-one in the prototype's state (`S.tr`).
 - **Per-persona place:** the instructor returns to the exact instructor screen they left (`S.lastInst`); the trainee returns to the exact trainee screen (the iframe keeps its own hash).
 - **Restart** (host bar, or the profile menu inside the trainee portal) asks for confirmation, clears only the upskilling keys and reloads the trainee portal.
