@@ -1,6 +1,6 @@
 # Instructor ⇄ Trainee switch — design and architecture plan
 
-**Status:** v1.1, refined proposal for team review. The PRD is a reference, not a constraint: where it is wrong or silent for this feature, this plan says so (§1.2). A brief Word version is in `Instructor_Trainee_Switch_Plan.docx`. · **Inputs:** `Fiber_Academy_v2_PRD 1.docx` (v1.0 draft), the trainee prototype (`fiber-trainee-v2`), the instructor prototype (this repo, `main` at `8e7b73a`), the admin and mentor prototypes, and the v2 API docs (`Fiber Portal - API Docs`).
+**Status:** v1.2, refined proposal for team review, now with a build brief for the coding agent (§14) and the API contract (`17_Persona_Switch_Upskilling.md`). The PRD is a reference, not a constraint: where it is wrong or silent for this feature, this plan says so (§1.2). A brief Word version is in `Instructor_Trainee_Switch_Plan.docx`. · **Inputs:** `Fiber_Academy_v2_PRD 1.docx` (v1.0 draft), the trainee prototype (`fiber-trainee-v2`), the instructor prototype (this repo, `main` at `8e7b73a`), the admin and mentor prototypes, and the v2 API docs (`Fiber Portal - API Docs`).
 **Scope:** how an instructor switches to the Trainee persona, which cohort (if any) they are tagged to, how the switched view mimics the trainee portal, and an architecture that scales. The same mechanism covers every persona (PRD ON-04a), not just instructors.
 
 ---
@@ -18,7 +18,7 @@
 | **What about the old "sample run"?** | It becomes the same thing. "Start over" restarts the upskilling cohort. A time-travel "Next day" button stays in demo environments only. |
 | **Does the plan survive if the client says no to D-02?** | Yes. The persona layer is unchanged. Only the *context provider* is swapped for a sandbox one (in memory, not saved). See §5.5. |
 
-Minimum schema change: **one column** (`fiber_cohort.cohort_type`) plus one unique-index guard. No new tables.
+Minimum schema change: **one column** (`fiber_cohort.cohort_type`, or an existing equivalent if the code has one). No new tables, no view, no unique index by default: one-active-enrollment is enforced by a row lock in the provisioning transaction, and report isolation by one shared predicate (§6.5, §14).
 
 ---
 
@@ -165,8 +165,7 @@ A **persona** is a capability. A **context** is the data scope that persona oper
 - **Pace.** v1 uses the same dated plan and completion-based week gating as a trainee, starting on the date the instructor picks. Open pace (no calendar, gate by completion only) is a later option (D-U6) because it needs a new plan model.
 - **Lifecycle.** Active → Graduated (read-only, existing `readOnly` state and `TraineeWriteGuard`) → archived after the configured delay (CO-11). *Restart* withdraws the current enrollment and provisions a fresh cohort. History is kept.
 - **Conflict guard.** A person may not hold an enrollment and an instructor assignment on the same cohort. Enforced in the service and covered by a test.
-- **One active enrollment per person.** MySQL 8 has no partial unique index, so use a generated column:
-  `active_user_id = IF(graduation_status IN ('IN_TRAINING','READY','EXTENDED'), trainee_id, NULL)` with a unique index. (Alternative with no DDL: take a row lock on the user inside the provisioning transaction.)
+- **One active enrollment per person.** Default (no DDL): take a row lock on the user (`SELECT … FOR UPDATE` on `fiber_user`) inside the provisioning transaction, check for an active enrollment, and return the existing one if found. Only if a concurrency test cannot pass with the lock, fall back to a generated column `active_user_id = IF(graduation_status IN ('IN_TRAINING','READY','EXTENDED'), trainee_id, NULL)` with a unique index (MySQL 8 has no partial unique index).
 
 ### 5.4 What differs between cohort types (all config, no screen logic)
 
@@ -238,9 +237,9 @@ An instructor's list contains only the personas they hold or have requested (Ins
 
 `state`: `ACTIVE · PENDING_APPROVAL · REJECTED · NOT_REQUESTED`. When enrolled, `enrollment` is `{ enrollmentId, cohortCode, cohortType, programPct, status }`.
 
-**`POST /api/v2/users/me/upskilling`**: body `{ templateCode?, startDate? }` · header `Idempotency-Key`. `201` on create, `200` with the existing enrollment if one is active. Errors: `403 PERSONA_NOT_ALLOWED`, `422 TEMPLATE_NOT_PUBLISHED`, `409 CONFLICT_OF_INTEREST`.
+**Start:** body `{ startDate? }`. Idempotent by natural key (one active upskilling enrollment per person): `201` on create, `200` with the existing enrollment if one is active. Errors: `403 PERSONA_NOT_ALLOWED`, `409 ENROLLED_IN_PROGRAM`, `422 TEMPLATE_NOT_PUBLISHED`, `409 CONFLICT_OF_INTEREST`. **Restart** withdraws the active upskilling enrollment and provisions a new one.
 
-**`POST /api/v2/users/me/upskilling/restart`**: withdraws the active upskilling enrollment and provisions a new one.
+> **Final paths and shapes are in `17_Persona_Switch_Upskilling.md` (UP-1…UP-5).** They follow the v1 pattern `/api/v2/users/{actorType}/{actorId}/…` (context feed §4.4) instead of the `/users/me/…` paths first sketched here, so the switch matches the other v2 guides. The template is chosen by config (`UPSKILLING_TEMPLATE_CODE`), not by the client. The persona list in the guide also drops `lastUsed` (kept in the browser, so a switch writes nothing), the per-persona `badge` (deferred) and the `PENDING_APPROVAL` row (the Administrator index, D4, says there is no persona approval).
 
 **Reused unchanged:** every trainee endpoint. The instructor's request resolves to their enrollment exactly like a new hire's.
 
@@ -251,9 +250,9 @@ Recommend `/api/v2/trainee/me/...` for all trainee reads and writes ("always the
 The trainee `nav` array already comes from the server. Make it a function of `(persona, cohortType)`; for upskilling, drop or replace Coaching and People items by config. The front end renders what it is given, so no client-side persona `if`s.
 
 ### 6.5 Reporting isolation
-- One definition: view `vw_reportable_cohort` = cohorts where `cohort_type = 'STANDARD'` (plus an Admin override flag).
-- **Every** report, insight, executive and manager-email query reads that view or a specification class built on it, never `fiber_cohort` directly.
-- A repository-level architecture test (query lint) fails the build if a report repository references the base table.
+- One definition: a shared predicate `ReportableCohorts` (JPA Specification plus an SQL fragment for native queries) = `cohort_type = 'STANDARD'`, or any type when Admin sets `UPSKILLING_REPORTS_INCLUDED`. A database view is added only if native report queries cannot share the fragment.
+- **Every** report, insight, dashboard count, executive and manager-email query goes through it, never `fiber_cohort` directly.
+- A build-failing test (ArchUnit if already a dependency, otherwise a unit test scanning report repositories) fails if a report query reads the base table without it.
 
 ### 6.6 Jobs, notifications, events
 - Jobs (`DayCloseJob`, `NoActivityJob`, `AttendanceReminderJob`, weekly scorecard, manager emails) consult `CohortPolicy.forType(type)` from config and skip upskilling behaviours.
@@ -422,3 +421,54 @@ How the switch behaves in the prototype:
 - `fiber_cohort_instructor` will gain `role` and an end date for covers and co-trainers (CV-04, CV-05, D-01); this plan only depends on it for the Instructor context.
 - MySQL 8.0 generated columns and functional indexes are available in the target environment.
 - Front end stack for v2 production is not stated in the PRD or API docs; the module structure in §7.1 is framework-neutral.
+
+---
+
+## 14. Build brief for the coding agent
+
+**Read in this order:** this section → `17_Persona_Switch_Upskilling.md` (the contract: rules R1–R19, endpoints UP-1…UP-5, edge cases) → the live code (the guide's S2 list). If the guide and this document disagree, **the guide wins**. If the guide and the live code disagree on a name or a column, **the code wins**; record it in the PR.
+
+### 14.1 What an upskilling cohort is, in one paragraph
+A **cohort of one**, created automatically for an instructor who chooses *Start my training*, using the same cohort, plan, enrollment and graduation services as any cohort. It is tagged `cohort_type = UPSKILLING`. It has **no instructor, no mentor, no attendance sessions, no manager email, no coaching alerts and no technician certificate**, and it is **excluded from reports**. Gating, holidays, lessons, exams and the trainee portal are **identical** to a real trainee's.
+
+### 14.2 Key changes: upskilling cohort versus a standard cohort
+| Area | Standard | Upskilling |
+|---|---|---|
+| Created by | Admin | The person, on request |
+| Size | Up to 500 | 1 |
+| Type flag | `STANDARD` | `UPSKILLING` (the only new column) |
+| Content | Full program (lessons, labs, field visits, practicals) | **Self-study track**: lessons and knowledge checks |
+| Marking | Instructor marks and releases | **Auto-marked, shown instantly** |
+| Instructor, mentor | Yes | **None** (never an instructor row) |
+| Attendance, alerts, daily jobs | Yes | **Skipped** |
+| Manager emails, scorecards | Yes | **Never** |
+| Who sees progress | Instructor, Admin, manager | **The person and Admin only** |
+| Reports, dashboard counts, insights | Included | **Excluded** (Admin can opt in) |
+| Admin cohort list | Shown | **Hidden unless filtered** |
+| Trainee nav | 11 items | **Coaching hidden; Support card → Administrators** |
+| On finishing | Technician certificate | **Completion record only** |
+| Same in both | Week gating, carry-over, locked days, holiday and graduated states, lessons, exams, notifications to the trainee, SSE | |
+The full change list with the owning module for each row is `17_Persona_Switch_Upskilling.md` §0.1.
+
+### 14.3 What to build (in this order)
+1. **Type flag and policy.** `cohort_type` column (or reuse), `UPSKILLING_*` config rows, `CohortPolicy`, `ReportableCohorts` and its build-failing test. **Wire reports, dashboard counts and jobs first** so nothing can leak.
+2. **Conflict-of-interest guard** in the enrollment and trainer services.
+3. **`UpskillingProvisioner`** and UP-2…UP-5 (start, read, restart) on the existing services; one transaction, row lock on the user, idempotent.
+4. **Persona registry and UP-1.**
+5. **Trainee-side changes:** navigation for upskilling, People support card, certificate skip, auto-release of results, archive rule.
+6. **Admin filter** on 03 CO-2 (`cohortType`, default `STANDARD`).
+7. **Tests:** the isolation test, race test (double start), conflict test, completion without certificate, restart.
+
+### 14.4 Guardrails
+- **Minimum schema change.** Reuse tables and services first; one column at most; no new table; no version column. Add a unique index or a DB view **only** when a test proves the lock or the shared predicate is not enough, and say why in the PR.
+- **v1 is never changed.** v2 lives in a `v2` package next to v1. Same envelope, auth guard, paging helper and audit and notification services.
+- **One service per rule.** Never copy cohort creation, plan generation, enrollment, exit or graduation logic into the provisioner; call it.
+- **No `if (UPSKILLING)` in feature code.** Ask `CohortPolicy`.
+- **No hard-coded values.** Thresholds and toggles come from `fiber_central_config`.
+- **Never expose badges, approval states or `lastUsed` on the server** in this release (§6.2 note).
+
+### 14.5 Left to the agent
+Names, types and defaults the guide cannot know are listed as A1–A13 in the guide's section 8 (column type, trainee path id, role row, restart status, cohort-code generator, graduation requirement rows, job class names, predicate vs view). Decide from the live code, prefer the option that reuses the most, and list each decision in the PR.
+
+### 14.6 Not in this release
+Per-persona badges on the chip; open-pace (calendar-free) plans; admin-created group upskilling cohorts; read-only "view as trainee" for support; persona chip in the trainee, mentor and admin portals; a sync script for the prototype's `trainee/` copy.
