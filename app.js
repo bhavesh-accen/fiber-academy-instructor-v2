@@ -138,7 +138,7 @@ CREATED.filter(x => x.start <= iso(TODAY) && x.people.length).forEach(x => {
   c.trainees.forEach((t, k) => { const p = x.people[k]; t.emp = p.emp || null; t.tempId = p.emp ? null : (p.tmp || "TMP-" + x.id.slice(3, 6) + "-" + String(700 + k).padStart(5, "0")); t.mgr = p.mgr ? { id: "x" + k, name: p.mgr.split("@")[0].split(".").map(w => w[0].toUpperCase() + w.slice(1)).join(" "), email: p.mgr } : null; t.exit = null; });
   COH.push(c);
 });
-const ALLC = () => COH, cohOf = id => id === "PREVIEW" ? pvCoh() : COH.find(c => c.id === id);
+const ALLC = () => COH, cohOf = id => COH.find(c => c.id === id);
 const ALLT = () => COH.flatMap(c => c.trainees), tr = id => ALLT().find(t => t.id === id);
 /* ---------- state ---------- */
 const KEY = "fa-instructor-v13-" + iso(TODAY);
@@ -198,7 +198,6 @@ const RIDE_DAYS = [...Array(45).keys()].filter(isRide);
 const hsh = s => [...s].reduce((a, ch) => a + ch.charCodeAt(0), 0);
 function rideLog(t, i) { const R = rng(t.id + "R" + i), a = attAt(t, i), notes = ["Strong on safety setup.", "Needs practice on ONT activation.", "Great with the customer.", "Slow on drop placement.", "Asked good questions.", "Led the second job on own."]; return { a, hrs: a === "A" || a === "E" ? 0 : +(6 + Math.round(R() * 5) / 2).toFixed(1), jobs: a === "A" || a === "E" ? 0 : 2 + Math.floor(R() * 3), note: a === "A" ? "Did not attend." : a === "E" ? "" : notes[Math.floor(R() * notes.length)] }; }
 function rideOf(t, i) {
-  if (t.preview) return null; /* the instructor's own preview profile has no mentor field visits */
   const c = cohOf(t.cohort), X = exitOf(t); if (i >= c.ci || (X && i > X.i)) return null;
   const d = t.days[i], a = attAt(t, i), log = rideLog(t, i), base = { i, a, log, date: c.plan[i] };
   if (d.cx && a === "E") return Object.assign(base, { kind: "cancel", why: d.cx });
@@ -381,7 +380,7 @@ const sbox = (k, v, d, cls = "") => `<div><span>${k}</span><b class="${cls}">${v
 const nextDay = c => c.plan[Math.min(44, c.off ? c.ci : c.ci + 1)];
 const fill = (s, a) => s.replace("{first}", first(a.t.name)).replace("{n}", a.n || 1).replace("{day}", a.day || "an earlier day").replace("{next}", fd(nextDay(cohOf(a.t.cohort))));
 /* ---------- routing / shell ---------- */
-const FLOW = [["#/today", "Today"], ["#/trainees", "Trainees · daily status"], ["#/trainee/FF-DAL-2611-1", "Trainee · progress till date"], ["#/attendance", "Attendance"], ["#/coaching", "Coaching"], ["#/checkpoints", "Program checkpoints"], ["#/visits", "Field visits · mentor updates"], ["#/weekly", "Weekly performance card"], ["#/cohorts", "Cohorts · cover another"], ["#/graduation", "Graduation & exits"], ["#/schedule", "Schedule & program plan"], ["#/resources", "Resources"], ["#/insights", "Insights & reports"], ["#/uploads", "Uploads & automation"], ["#/newcohort", "Create a cohort"], ["#/setup/FF-DAL-2701", "Upcoming cohort · set-up"], ["#/cover", "Cover & access"], ["#/pv/home", "Trainee view · preview"], ["#/access", "Trainee sign-in · temporary IDs"], ["#/login", "Sign-in demo · first login"]];
+const FLOW = [["#/today", "Today"], ["#/trainees", "Trainees · daily status"], ["#/trainee/FF-DAL-2611-1", "Trainee · progress till date"], ["#/attendance", "Attendance"], ["#/coaching", "Coaching"], ["#/checkpoints", "Program checkpoints"], ["#/visits", "Field visits · mentor updates"], ["#/weekly", "Weekly performance card"], ["#/cohorts", "Cohorts · cover another"], ["#/graduation", "Graduation & exits"], ["#/schedule", "Schedule & program plan"], ["#/resources", "Resources"], ["#/insights", "Insights & reports"], ["#/uploads", "Uploads & automation"], ["#/newcohort", "Create a cohort"], ["#/setup/FF-DAL-2701", "Upcoming cohort · set-up"], ["#/cover", "Cover & access"], ["#/me/training", "Trainee persona · my training"], ["#/access", "Trainee sign-in · temporary IDs"], ["#/login", "Sign-in demo · first login"]];
 function parse() { const p = (location.hash || "#/flow").replace(/^#\//, "").split("/"); return { r: p[0] || "flow", a: p[1], b: p[2] }; }
 function nav(h) { if (location.hash === h) render(); else location.hash = h; }
 let openDD = null, q = "";
@@ -396,7 +395,7 @@ function shell(r, body) {
     ["lib", "TOOLS", [["file", "Resources", "resources", ""], ["bulb", "Insights & reports", "insights", ""], ["up", "Uploads & automation", "uploads", ""]]]];
   const on = { rides: "visits", trainee: "trainees", cohort: "cohorts", setup: "cohorts", newcohort: "cohorts", exits: "graduation", plan: "schedule", reports: "insights" }[r] || r;
   const navc = S.navc || {};
-  const navh = personaSw("instructor") + G.map(([k, g, it]) => { const has = it.some(x => x[2] === on), shut = !!navc[k] && !has, sum = it.map(x => x[3]).join("");
+  const navh = G.map(([k, g, it]) => { const has = it.some(x => x[2] === on), shut = !!navc[k] && !has, sum = it.map(x => x[3]).join("");
     return `${g ? `<div class="ml mlg" data-act="navg" data-g="${k}" title="${shut ? "Show" : "Hide"} ${g.toLowerCase()}"><span>${g}</span>${shut && sum ? '<i class="mdot"></i>' : ""}<span class="mch ${shut ? "" : "op"}">${ic("chev", 12)}</span></div>` : '<div class="ml0"></div>'}${shut ? "" : `<div class="nav">${it.map(([i, l, h, x]) => `<div class="nl ${on === h ? "on" : ""}" data-act="go" data-to="#/${h}" ${h === "newcohort" ? 'data-nw="1"' : ""}>${ic(i)}<span>${l}</span>${x}</div>`).join("")}</div>`}`; }).join("");
   const act = activeC(), done = myC().filter(c => cst(c) === "completed");
   const leadL = act.filter(c => c.mine !== false), covL = act.filter(c => c.mine === false), o = (c, x) => `<option value="${c.id}" ${S.coh === c.id ? "selected" : ""}>${c.id} · ${LOC(c)} · W${c.cw} D${c.cd}${x}</option>`;
@@ -404,7 +403,7 @@ function shell(r, body) {
   return `<div class="app"><aside class="sb"><div class="brand" data-act="go" data-to="#/flow">${GLOBE}<div><b>Fiber Academy</b><small>INSTRUCTOR</small></div></div>${navh}
 <div class="me"><div class="a">${ME.ini}</div><div><b>${ME.name}</b><small>${ME.role} · ${act.length ? [...new Set(act.map(LOC))].join(", ") : "no active cohort"}</small></div></div></aside>
 <div class="main"><div class="top"><div class="cohsel">${ic("users")}<select id="cohsel">${opts}</select><span class="ib s" data-act="go" data-to="#/cover" title="Cover &amp; access">${ic("users")}</span></div><div class="srch">${ic("search")}<input id="gq" placeholder="Find a trainee (any cohort)" autocomplete="off" value="${esc(q)}">${q ? srchRes() : ""}</div>
-<div class="tr"><span class="btn xs tnew" data-act="newcoh" title="Set up a new cohort">${ic("plus")}New cohort</span><span class="ib" data-act="dd" data-v="n">${ic("bell")}${S.notifs ? '<i class="dot"></i>' : ""}</span><span class="av0">${ME.ini}</span>${openDD === "n" ? notifs() : ""}</div></div>
+<div class="tr"><span class="btn xs tnew" data-act="newcoh" title="Set up a new cohort">${ic("plus")}New cohort</span><span class="ib" data-act="dd" data-v="n">${ic("bell")}${S.notifs ? '<i class="dot"></i>' : ""}</span>${personaChip("instructor")}${openDD === "n" ? notifs() : ""}${openDD === "p" ? personaMenu("instructor") : ""}</div></div>
 <div class="sc" id="sc"><div class="wrap" id="wrap">${body}</div></div></div></div>`;
 }
 function srchRes() { const k = q.toLowerCase(), l = myC().flatMap(c => c.trainees).filter(t => t.name.toLowerCase().includes(k) || idOf(t).toLowerCase().includes(k)).slice(0, 8); return `<div class="srch-res">${l.map(t => `<div class="dd-item" data-act="go" data-to="#/trainee/${t.id}">${av(t.name, 28)}<div style="flex:1"><b>${t.name}</b><span>${t.cohort} · ${idOf(t)} · ${STAT[stat(t).status][1]}${cst(cohOf(t.cohort)) === "archived" ? " · archived" : ""}</span></div></div>`).join("") || '<div class="empty">No match</div>'}</div>`; }
@@ -413,18 +412,18 @@ function notifs() { const a = openAlerts().slice(0, 4), pp = pendingN("prog"), p
 function crumbs(p) { return `<div class="bc">${p.map(([h, t], i) => (i ? '<span class="m">›</span>' : "") + (h ? lnk(h, t) : `<b>${t}</b>`)).join("")}</div>`; }
 /* ================= SCREENS ================= */
 function vFlow() {
-  const d = ["Today's status for every trainee first", "Daily status board, list and progress grid", "Full 9-week journey, scores, attendance", "One pass: everyone starts as Present", "Automatic alerts with ready-to-send messages", "Rate fixed parameters, then release; sent to managers", "Mentor evaluates every field visit — you view and follow up", "End-of-week card, shared with managers", "Your cohorts; cover another one for a few days", "Graduate, move to another cohort, or record an exit", "Calendar of your sessions + the 9-week plan", "Every programme material, with or without a cohort", "Cohort comparison, trends and auto-drafted reports", "Bulk uploads and automations", "You set it up and you are the primary instructor", "Checklist, holidays and trainees, editable until Day 1", "Your cohorts stay yours while you cover; past covers stay view-only", "See how trainees complete lessons and how the program flows — never counted", "New hires without any account: temporary ID, one-time password, link employee ID later", "What people see at sign-in: temp ID, company account, role choice, linking"];
+  const d = ["Today's status for every trainee first", "Daily status board, list and progress grid", "Full 9-week journey, scores, attendance", "One pass: everyone starts as Present", "Automatic alerts with ready-to-send messages", "Rate fixed parameters, then release; sent to managers", "Mentor evaluates every field visit — you view and follow up", "End-of-week card, shared with managers", "Your cohorts; cover another one for a few days", "Graduate, move to another cohort, or record an exit", "Calendar of your sessions + the 9-week plan", "Every programme material, with or without a cohort", "Cohort comparison, trends and auto-drafted reports", "Bulk uploads and automations", "You set it up and you are the primary instructor", "Checklist, holidays and trainees, editable until Day 1", "Your cohorts stay yours while you cover; past covers stay view-only", "Switch persona and go through the program yourself, in your own upskilling cohort — not part of any report", "New hires without any account: temporary ID, one-time password, link employee ID later", "What people see at sign-in: temp ID, company account, role choice, linking"];
   return `<div class="hd"><div><div class="h1">Fiber Academy · instructor prototype</div><div class="sub">${ME.name} · ${ME.site} · ${activeC().length} active cohorts (${activeC().reduce((a, c) => a + c.trainees.length, 0)} trainees), 1 completed, 1 archived · Today is <b>${fd(TODAY)}</b>.</div></div><div class="r">${btn(ic("play") + "Start walkthrough", "go", 'data-to="#/today"')}</div></div>
 <div class="notice t">${ic("bolt")}<span><b>Daily status up front, full history on drill-down.</b> Progress, lateness and alerts are calculated from lesson activity; attendance takes one pass (everyone starts as Present); exam scores and attendance sheets can be bulk-uploaded. Field visit evaluations come only from the mentor.</span></div>
 <div class="c v12">${ct("star", "What's new in v20")}<div class="v12g">${[
   ["ride", "Field visits", "Ride-alongs are now called field visits across the instructor portal, as in the trainee portal.", "#/visits"],
-  ["cap", "Trainee view · preview", "See how a trainee completes lessons and how the program flows, in a sample run. Nothing is saved or counted.", "#/pv/home"],
+  ["cap", "Trainee persona", "Switch from the profile chip and take the program yourself, in the real trainee portal. You are tagged to your own upskilling cohort, never to a teaching cohort.", "#/me/training"],
   ["shield", "Field visit criteria", "The mentor's 8 RIDE criteria and the related course names are now field visit criteria and field visit courses.", "#/visits"]].map(([i, b, t, h]) => `<div class="v12i" data-act="go" data-to="${h}"><span class="ico">${ic(i)}</span><div><b>${b}</b><span>${t}</span></div></div>`).join("")}</div></div>
 <div class="c v12">${ct("star", "What's new in v16")}<div class="v12g">${[
   ["plus", "Create a cohort", "You set it up and you're the primary instructor: dates, template, trainees.", "#/newcohort"],
   ["cal", "Upcoming cohort set-up", "Checklist and trainee list, editable until Day 1.", "#/setup/FF-DAL-2701"],
   ["users", "Cover & access", "Covering never removes your own cohorts. Past covers stay view-only.", "#/cover"],
-  ["cap", "Trainee view", "Switch persona to see how a trainee completes lessons (sample run, not counted).", "#/pv/home"]].map(([i, b, t, h]) => `<div class="v12i" data-act="go" data-to="${h}"><span class="ico">${ic(i)}</span><div><b>${b}</b><span>${t}</span></div></div>`).join("")}</div></div>
+  ["cap", "Trainee persona", "Every instructor is also a trainee: start your own training from the persona chip. Not counted in cohort reports.", "#/me/training"]].map(([i, b, t, h]) => `<div class="v12i" data-act="go" data-to="${h}"><span class="ico">${ic(i)}</span><div><b>${b}</b><span>${t}</span></div></div>`).join("")}</div></div>
 <div class="c v12">${ct("bolt", "What's new in v12", `<span class="m small">Switch the demo date in the bar at the bottom to see each case</span>`)}<div class="v12g">${[
   ["ride", "Every field visit is evaluated by the mentor", "No weekly windows, no minimum number of field visits. You only view — scores appear once the mentor submits.", "#/visits"],
   ["cal", "Holidays & weekends", "Thanksgiving / Christmas show a no-training state with the resume date. Try <b>Thu, Nov 26</b>.", "#/today"],
@@ -945,11 +944,10 @@ function vReports() {
 const LM = i => LESSON_MAP[(Math.floor(i / 5) + 1) + "-" + (i % 5 + 1)] || [];
 const isLive = i => { const l = dLab(i); return !!l && !/Exam|Field visit review|Graduation/.test(l); };
 const AK = { P: "att", L: "attl", A: "abs", E: "exc" }; /* E = visit cancelled by the mentor (no Excused mark any more) */
-const LS = { ok: ["g", "Complete"], late: ["g", "Complete"], open: ["r", "Not complete · carried forward"], prog: ["t", "In progress"], ns: ["x", "Not started"], up: ["u", "Upcoming"], att: ["g", "Attended"], attl: ["a", "Attended · late"], abs: ["r", "Absent"], exc: ["x", "Visit cancelled"], today: ["t", "Today's session"], pvlab: ["x", "Instructor-led session"] };
+const LS = { ok: ["g", "Complete"], late: ["g", "Complete"], open: ["r", "Not complete · carried forward"], prog: ["t", "In progress"], ns: ["x", "Not started"], up: ["u", "Upcoming"], att: ["g", "Attended"], attl: ["a", "Attended · late"], abs: ["r", "Absent"], exc: ["x", "Visit cancelled"], today: ["t", "Today's session"] };
 const LLEG = `<div class="lg"><span><i class="ldot g"></i>Complete / attended</span><span><i class="ldot r"></i>Not complete (behind) / absent</span><span><i class="ldot a"></i>Arrived late to a lab</span><span><i class="ldot t"></i>In progress / today</span><span><i class="ldot x"></i>Not started</span><span class="m">Lab = instructor-led session; its status is the attendance mark.</span></div>`;
 /* lessons of one training day for one trainee, grouped by module */
 function dayDetail(t, i) {
-  if (t.preview) return pvDay(t, i);
   const c = cohOf(t.cohort), mods = LM(i), n = mods.reduce((a, m) => a + m[1].filter(l => l[1] === "s").length, 0), R = rng(t.id + "L" + i), late = new Set(), open = new Set();
   if (i < c.ci) { const d = t.days[i];
     
@@ -1533,10 +1531,10 @@ const VIEWS = { flow: vFlow, today: vToday, trainees: vTrainees, trainee: a => v
 let lastKey = "";
 function render() {
   MCACHE = new Map(); fixCoh(); const { r, a, b } = parse(), v = !activeC().length && NEEDS_COH.includes(r) ? () => vNoCohort(r) : (VIEWS[r] || vFlow), key = location.hash, old = document.getElementById("sc"), keep = key === lastKey && old ? old.scrollTop : 0;
-  if (r !== "pv" && r !== "login") S.lastInst = location.hash;
+  if (r !== "me" && r !== "login") S.lastInst = location.hash;
   const idx = FLOW.findIndex(f => f[0] === location.hash), nx = r === "flow" ? FLOW[0] : idx >= 0 ? FLOW[idx + 1] : null;
-  document.getElementById("root").innerHTML = (r === "pv" ? pvShell(a) : r === "login" ? vLogin() : shell(r, v(a, b))) + `<div class="pbar"><span class="tag">INSTRUCTOR PROTOTYPE</span><span class="dsel">${ic("cal")}Demo date <select id="demodate">${DEMO_DATES.map(([v, l]) => `<option value="${v}" ${v === iso(TODAY) ? "selected" : ""}>${l}</option>`).join("")}</select></span>${idx >= 0 ? `<span>· Step <b>${idx + 1} of ${FLOW.length}</b></span>` : ""}<span style="margin-left:auto"></span><span class="pb-btn fb ${FB.on ? "on" : ""}" data-act="fbmode">${ic("msg")}${FB.on ? "Feedback mode ON" : "Feedback mode"}</span><span class="pb-btn" data-act="fbpanel">${ic("clip")}Comments${FB.list().filter(f => !f.resolved).length ? " · " + FB.list().filter(f => !f.resolved).length : ""}</span><span class="pb-btn" data-act="go" data-to="#/flow">${ic("map")}Flow map</span><span class="pb-btn" data-act="go" data-to="#/login">${ic("lock")}Sign-in demo</span>${idx > 0 ? `<span class="pb-btn" data-act="go" data-to="${FLOW[idx - 1][0]}">${ic("chevl")}Back</span>` : ""}${nx ? `<span class="pb-btn nx" data-act="go" data-to="${nx[0]}">Next: ${nx[1]}${ic("chev")}</span>` : ""}<span class="pb-btn" data-act="reset">${ic("refresh")}Reset</span></div>`;
-  const sc = document.getElementById("sc"); if (sc) sc.scrollTop = keep; lastKey = key;
+  document.getElementById("root").innerHTML = (r === "me" ? meShell() : r === "login" ? vLogin() : shell(r, v(a, b))) + `<div class="pbar"><span class="tag">INSTRUCTOR PROTOTYPE</span><span class="dsel">${ic("cal")}Demo date <select id="demodate">${DEMO_DATES.map(([v, l]) => `<option value="${v}" ${v === iso(TODAY) ? "selected" : ""}>${l}</option>`).join("")}</select></span>${idx >= 0 ? `<span>· Step <b>${idx + 1} of ${FLOW.length}</b></span>` : ""}<span style="margin-left:auto"></span><span class="pb-btn fb ${FB.on ? "on" : ""}" data-act="fbmode">${ic("msg")}${FB.on ? "Feedback mode ON" : "Feedback mode"}</span><span class="pb-btn" data-act="fbpanel">${ic("clip")}Comments${FB.list().filter(f => !f.resolved).length ? " · " + FB.list().filter(f => !f.resolved).length : ""}</span><span class="pb-btn" data-act="go" data-to="#/flow">${ic("map")}Flow map</span><span class="pb-btn" data-act="go" data-to="#/login">${ic("lock")}Sign-in demo</span>${idx > 0 ? `<span class="pb-btn" data-act="go" data-to="${FLOW[idx - 1][0]}">${ic("chevl")}Back</span>` : ""}${nx ? `<span class="pb-btn nx" data-act="go" data-to="${nx[0]}">Next: ${nx[1]}${ic("chev")}</span>` : ""}<span class="pb-btn" data-act="reset">${ic("refresh")}Reset</span></div>`;
+  const sc = document.getElementById("sc"); if (sc) sc.scrollTop = keep; lastKey = key; trFrame();
   if (q) { const i = document.getElementById("gq"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
   save(); FB.pins();
 }
@@ -1567,7 +1565,7 @@ function certModal(t) { const c = cohOf(t.cohort);
 const A = {
   go: d => { closeModal(); openDD = null; q = ""; S.drawer = null; if (d.gc) { S.gcoh = d.gc; S.gtab = "grad"; S.gf = "all"; S.greq = -1; S.gq = ""; } nav(d.to); },
   close: () => closeModal(),
-  reset: () => { if (cf("Reset demo data?")) { S = fresh(); save(); nav("#/flow"); render(); } },
+  reset: () => { if (cf("Reset demo data?")) { trClear(); S = fresh(); save(); nav("#/flow"); render(); } },
   dd: d => { openDD = openDD === d.v ? null : d.v; S.notifs = 0; render(); },
   open: d => { openDD = null; q = ""; S.drawer = null; closeModal(); nav("#/trainee/" + d.id); },
   closedr: () => { S.drawer = null; render(); },
@@ -1740,7 +1738,7 @@ ${n.trim() ? `<div class="bub"><b>Your notes</b>${esc(n)}</div>` : `<p class="m 
 /* ================= v16 · instructor runs cohort set-up · cover keeps access · grouped sidebar · trainee view =================
    - The instructor creates cohorts (and is the primary instructor), picks the template, adds trainees and managers' emails.
    - Covering another cohort never removes access to your own cohorts; cohorts you covered stay visible (view only).
-   - Sidebar grouped by job, collapsible; persona switcher (Instructor ↔ Trainee view, read-only preview). */
+   - Sidebar grouped by job, collapsible; persona chip in the header (Instructor ↔ Trainee, v23). */
 const SITES = [...new Set(COHORTS.map(c => c.site))].sort();
 const LOC_CODE = { Dallas: "DAL", Houston: "HOU", Austin: "AUS", Arlington: "ARL", "El Paso": "ELP", Plano: "PLA", Frisco: "FRS", "Fort Worth": "FTW", "San Antonio": "SAT" };
 const MENTORS = [...new Set(COHORTS.map(c => c.mentor))].sort();
@@ -1862,83 +1860,64 @@ function voCohort(c, tab) {
   return `<div class="notice t" style="margin-bottom:12px">${ic("lock")}<span><b>View only.</b> You covered ${c.id} for ${c.lead} (${range(v)}). You can see the cohort and its roster; changes are made by the lead instructor.</span></div>` + h;
 }
 
-/* ---------- Trainee view (persona switcher) — see how a trainee completes lessons, never counted ----------
-   v22 · Purpose: the instructor sees how trainees complete courses and how the program flows for them. That's all.
-   It is a sample run of the published program: not a real cohort (no cohort picker), not any trainee's data.
-   The instructor goes through it as themselves, starting on the first day with self-paced lessons, and can step to the next day to see
-   carry-over and week gating. Progress lives in memory only (cleared on reload / Start over) and is never counted. */
-const PV_START = () => { for (let i = 0; i < 45; i++) if (LM(i).some(([, ls]) => ls.some(l => l[1] === "s"))) return i; return 0; }; /* first day with self-paced lessons */
-let PVDONE = new Set(), PVD = PV_START(); /* lessons completed + current program day in the sample run — memory only, never saved */
-const PV_ID = "PREVIEW";
-function pvCoh() { const ci = Math.min(PVD, 45), fin = ci >= 45, plan = []; let d = new Date(TODAY), k = 0;
-  while (d.getDay() === 0 || d.getDay() === 6) d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
-  const step = (x, n) => { let y = new Date(x); while (n) { y = new Date(y.getFullYear(), y.getMonth(), y.getDate() + Math.sign(n)); if (y.getDay() % 6) n -= Math.sign(n); } return y; };
-  for (let i = 0; i < 45; i++) plan.push(step(d, i - Math.min(ci, 44)));
-  return { id: PV_ID, preview: true, plan, ci, fin, off: false, offName: "", cw: fin ? 9 : Math.floor(ci / 5) + 1, cd: fin ? 5 : ci % 5 + 1, site: "Sample run of the program", mentor: "—", status: "active", trainees: [], gradDate: fs(plan[44]), gradDateY: fsY(plan[44]) }; }
-const pvT = () => ({ id: "PV-" + ME.name, preview: true, name: ME.name, cohort: PV_ID, emp: null, tempId: null, mgr: null, risk: 0, ev: {}, sc: {}, crit: {}, rel: {}, exit: null, extended: false, sign: false,
-  days: Array.from({ length: Math.min(PVD, 45) }, () => ({ st: "d", att: "P", cx: null, open: 0 })), today: { items: dItems(Math.min(PVD, 44)), done: 0, act: false, at: "" }, last: "—" });
-const pvKey = (t, i, title) => t.cohort + "|" + i + "|" + title;
-function pvDay(t, i) { const c = cohOf(t.cohort);
-  return LM(i).map(([name, ls]) => ({ name, ls: ls.map(([title, kind]) => ({ title, kind, st: i > c.ci ? "up" : kind === "l" ? "pvlab" : PVDONE.has(pvKey(t, i, title)) ? "ok" : i < c.ci ? "open" : "ns" })) })); }
-const pvnTxt = () => PVDONE.size ? `Not counted · ${plural(PVDONE.size, "lesson")} done` : "Not counted";
-/* a lesson row the instructor can open (self-paced lessons only; upcoming lessons stay closed, as for a trainee) */
-const pvLrow = (l, i, mod) => l.kind === "s" && l.st !== "up" ? lrow(l).replace('<div class="lrow">', `<div class="lrow pvl" data-act="pvlesson" data-i="${i}" data-t="${esc(l.title)}" data-m="${esc(mod || "")}" data-st="${l.st}" title="Open this lesson — your progress here is not counted">`) : lrow(l);
-function pvShell(tab) {
-  const t = pvT(), T = tab || "home";
-  const N = [["home", "Home", "home"], ["learn", "My learning", "layers"], ["sched", "Schedule", "cal"], ["results", "Results", "shield"], ["visits", "Field visits", "ride"]];
-  const sw = personaSw("trainee");
-  const side = `<aside class="sb pvsb"><div class="brand" data-act="go" data-to="#/pv/home">${GLOBE}<div><b>Fiber Academy</b><small>TRAINEE VIEW · PREVIEW</small></div></div>${sw}<div class="nav">${N.map(([k, l, i]) => `<div class="nl ${T === k ? "on" : ""}" data-act="go" data-to="#/pv/${k}">${ic(i)}<span>${l}</span></div>`).join("")}</div>${t ? `<div class="me"><span class="av" style="background:${avc(t.name)};width:36px;height:36px">${ini(t.name)}</span><div><b>${t.name} (you)</b><small>Trainee preview · sample run</small></div></div>` : ""}</aside>`;
-  const pc = pvCoh();
-  const banner = `<div class="pvbar">${ic("lock")}<span><b>Trainee view · preview.</b> See how a trainee goes through the program and completes lessons. This is a sample run of the program — not a real cohort or trainee — and nothing here is saved or counted.</span><span class="pvn" id="pvn">${pvnTxt()}</span><span class="pvday">${pc.fin ? "Program complete" : WD(pc.cw, pc.cd)}</span>${pc.fin ? "" : btn("Next day" + ic("chev"), "pvnext", 'title="Move the sample run to the next training day — see how unfinished lessons carry over and how week gating works"', "xs gh")}${PVD !== PV_START() || PVDONE.size ? btn(ic("refresh") + "Start over", "pvreset", "", "xs gh") : ""}${btn(ic("chevl") + "Back to instructor", "persona", 'data-v="instructor"', "xs gh")}</div>`;
-  const body = ({ home: pvHome, learn: pvLearn, sched: pvSched, results: pvResults, visits: pvVisits }[T] || pvHome)(t);
-  return `<div class="app pv">${side}<div class="main">${banner}<div class="sc" id="sc"><div class="wrap" id="wrap">${body}</div></div></div></div>`;
+/* ---------- Trainee persona (v23) — the instructor is also a trainee (PRD ON-02 / TR-08) ----------
+   The persona chip in the header switches between Instructor and Trainee. The Trainee persona is the REAL trainee
+   prototype (./trainee/, same screens as the trainee portal), run in the instructor's own PERSONAL UPSKILLING COHORT
+   (a cohort of one): the instructor is never added to a cohort they teach, and the upskilling cohort is left out of every
+   report, alert and manager email. See docs/Instructor_Trainee_Switch_Architecture.md §4, §5 and §7.2.
+   The trainee page lives in one iframe outside #root, so re-rendering the header never reloads it and the trainee keeps their place
+   while switching persona. Progress comes back through postMessage ("fa:progress"). In production the iframe becomes the
+   trainee module of the same SPA, served from /api/v2/trainee/me/*.
+   Prototype limit: the trainee prototype has a fixed demo calendar (Week 2 · Day 2), so a new run opens on that day. */
+const TR_KEYS = ["fa-trainee-v14:upskilling:", "fa-profile-v1:upskilling:"];
+const trUid = () => ME.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const trSrc = () => `trainee/index.html?ctx=upskilling&embed=1&n=${encodeURIComponent(ME.name)}&i=${trUid()}#/dashboard`;
+const trState = () => !S.tr || !S.tr.on ? "none" : S.tr.pct >= 100 ? "done" : "active";
+function trClear() { try { Object.keys(localStorage).filter(k => TR_KEYS.some(p => k.startsWith(p))).forEach(k => localStorage.removeItem(k)); } catch (e) {} }
+function trFrame() { /* one iframe, created when the Trainee persona first opens, then only shown or hidden */
+  let f = document.getElementById("trframe"); const show = parse().r === "me" && trState() !== "none";
+  if (show && !f) { f = document.createElement("iframe"); f.id = "trframe"; f.title = "Trainee view · my training"; f.src = trSrc(); document.body.appendChild(f); }
+  if (f) f.classList.toggle("on", show);
 }
-const pvLess = t => { const r = lessonTotals(t), c = cohOf(t.cohort), td = c.fin ? [] : lessonsOf(t, c.ci).filter(l => l.kind === "s"); return { done: r.ok + r.late + td.filter(l => l.st === "ok").length, all: r.all + td.length, open: r.open }; };
-const pvGate = (t, g) => !g ? "" : g.held ? `<div class="notice r">${ic("lock")}<span><b>Week ${g.w + 1} is locked.</b> Finish ${plural(g.left, "lesson")} left in Week ${g.w} to unlock it. You can keep working on them today.</span></div>` : `<div class="notice t">${ic("lock")}<span>Unfinished lessons carry over to the next day. <b>Week ${Math.min(9, g.w + 1)}</b> opens once all of Week ${g.w} is complete — <b>${plural(g.left, "lesson")} left</b>.</span></div>`;
-function pvHome(t) {
-  const c = cohOf(t.cohort), L = pvLess(t), s = t.preview ? null : stat(t), rs = rideSum(t), nx = EVALS.find(e => e.i >= c.ci), mods = c.fin ? [] : dayDetail(t, c.ci);
-  const openL = []; for (let i = 0; i < c.ci; i++) lessonsOf(t, i).filter(l => l.st === "open").forEach(l => openL.push(l));
-  return `<div class="hd"><div><div class="h1">Hi ${first(t.name)}</div><div class="sub">${c.fin ? "Program complete" : `${WD(c.cw, c.cd)} · ${dTitle(c.ci)} · ${fd(c.preview ? c.plan[c.ci] : TODAY)}`}</div></div></div>${c.off ? `<div class="notice hol">${ic("cal")}<span><b>${c.offName} · no training today.</b> Back on ${fd(c.plan[c.ci])}.</span></div>` : ""}
-<div class="kgrid k4">${kcard("layers", "Lessons completed", pct(L.done, L.all) + "%", `${L.done} of ${L.all} lessons so far`)}${s ? kcard("badge", "Attendance", pctS(s.attPct), `${s.abs} absent · ${s.lateIn} late`) : kcard("badge", "Attendance", "—", "Marked by the instructor · not in preview")}${s ? kcard("ride", "Field visits attended", rs.rode.length, `${rs.sub.length} observation form${rs.sub.length === 1 ? "" : "s"} received`) : kcard("ride", "Field visits", RIDE_DAYS.filter(i => i >= c.ci).length, "still ahead in the program")}${kcard("shield", "Next checkpoint", nx ? nx.short : "All done", nx ? fd(c.plan[nx.i]) : "")}</div>
-${pvGate(t, weekGate(t))}
-<div class="g g2"><div class="c">${ct("play", "Today")}${mods.length ? mods.map(m => `<div class="mdl"><div class="mdh"><b>${esc(m.name)}</b></div>${m.ls.map(l => pvLrow(l, c.ci, m.name)).join("")}</div>`).join("") : `<div class="empty">${c.fin ? "You've finished the program." : isRide(c.ci) ? "Field visit with your mentor today." : "Instructor-led day — no self-paced lessons."}</div>`}</div>
-<div class="c">${ct("clock", "Carried over", `<span class="m small">${openL.length}</span>`)}${openL.length ? openL.slice(0, 8).map(l => `<div class="lrow pvl" data-act="pvlesson" data-i="${l.i}" data-t="${esc(l.title)}" data-m="${esc(l.mod)}" data-st="open"><i class="ldot r"></i><span class="lt">${esc(l.title)}<small>${esc(l.mod)} · ${WDi(l.i)}</small></span></div>`).join("") : '<div class="empty">Nothing left over. Nice work.</div>'}</div></div>`;
+window.addEventListener("message", e => {
+  const f = document.getElementById("trframe"), m = e.data;
+  if (!f || e.source !== f.contentWindow || !m || m.type !== "fa:progress" || !S.tr || !S.tr.on || S.tr.pct === m.pct) return;
+  S.tr.pct = m.pct; save();
+  document.querySelectorAll(".pt-pct").forEach(x => { x.textContent = m.pct + "%"; });
+});
+const personaChip = cur => { const t = cur === "trainee";
+  return `<span class="pchip ${t ? "tr" : ""}" data-act="pdd" title="Switch persona" aria-haspopup="menu"><span class="pa">${ME.ini}</span><span class="pt"><b>${t ? "Trainee" : "Instructor"}</b><small>${t ? "My training" : esc(ME.name)}</small></span>${ic("chev", 12)}</span>`; };
+function personaMenu(cur) {
+  const st = trState(), n = activeC().length;
+  const row = (on, i, ttl, sub, act, end) => `<div class="dd-item prow ${on ? "cur" : ""}" ${act ? `data-act="persona" data-v="${act}"` : ""}><span class="ico">${ic(i)}</span><div style="flex:1"><b>${ttl}</b><span>${sub}</span></div>${end || ""}</div>`;
+  const tsub = st === "none" ? "Not started · take the program yourself" : st === "done" ? "Completed · 100%" : `My training · <span class="pt-pct">${S.tr.pct}%</span>`;
+  return `<div class="dd-panel pmenu" role="menu"><div class="hdr">Switch persona<span class="m small" style="margin-left:auto">${esc(ME.name)}</span></div>
+${row(cur === "instructor", "badge", "Instructor", n ? plural(n, "active cohort") + " · " + plural([...new Set(activeC().map(LOC))].length, "site") : "No active cohort", "instructor", cur === "instructor" ? ic("check", 16) : "")}
+${row(cur === "trainee", "cap", "Trainee", tsub, "trainee", cur === "trainee" ? ic("check", 16) : st === "none" ? '<span class="pill t">Start</span>' : "")}
+<div class="pnote">${ic("lock", 12)}<span>Your Trainee persona runs in a personal upskilling cohort. It is not part of any cohort you teach and is left out of every report.</span></div></div>`;
 }
-function pvLearn(t) {
-  const c = cohOf(t.cohort), g = weekGate(t), maxW = c.fin ? 9 : (g && g.held ? g.w : c.cw), W0 = Math.min(S.pvw || maxW, maxW);
-  const tabs = WEEKS.map(w => w.n <= maxW ? `<span class="${w.n === W0 ? "on" : ""}" data-act="pvw" data-v="${w.n}">Week ${w.n}</span>` : `<span class="off">${ic("lock", 11)} Week ${w.n}</span>`).join("");
-  const days = [0, 1, 2, 3, 4].map(j => { const i = (W0 - 1) * 5 + j, mods = dayDetail(t, i); return `<div class="dayx open"><div class="dxh"><div class="dxt"><b>Day ${j + 1} · ${dTitle(i)}</b><span>${fd(c.plan[i])}</span></div></div><div class="dxb">${mods.length ? mods.map(m => `<div class="mdl"><div class="mdh"><b>${esc(m.name)}</b></div>${m.ls.map(l => pvLrow(l, i, m.name)).join("")}</div>`).join("") : `<div class="m small" style="padding:6px 2px">${isRide(i) ? "Field visit with your mentor" : dayType(W0, j + 1).label}</div>`}</div></div>`; }).join("");
-  return `<div class="hd"><div><div class="h1">My learning</div><div class="sub">Week ${W0} · ${WEEKS[W0 - 1].title}</div></div></div>${pvGate(t, g)}<div class="c"><div class="wtabs">${tabs}</div>${days}${LLEG}</div>`;
+function meShell() { /* the Trainee persona: a slim host bar; the trainee portal itself is the iframe (see trFrame) */
+  const st = trState(), pct = st === "none" ? 0 : S.tr.pct;
+  const bar = `<div class="tvbar"><span class="tvb-b">${GLOBE}<span><b>Fiber Academy</b><small>TRAINEE</small></span></span>
+<span class="tvb-c">${st === "none" ? "Your training has not started" : `<b>My training</b> · personal upskilling cohort · <span class="pt-pct">${pct}%</span>`}<em>${ic("lock", 12)}Not counted in cohort reports</em></span>
+<div class="tr">${st === "none" ? "" : `<span class="tvb-btn" data-act="trrestart" title="Clear your progress and start again">${ic("refresh", 14)}Restart</span>`}<span class="tvb-btn" data-act="persona" data-v="instructor">${ic("chevl", 14)}Back to instructor</span>${personaChip("trainee")}${openDD === "p" ? personaMenu("trainee") : ""}</div></div>`;
+  const start = `<div class="tvstart"><div class="c tvcard"><span class="ico big">${ic("cap", 30)}</span><div class="h1">Take the program yourself</div>
+<p class="sub">Every instructor is also a trainee. Start your own training and go through the 9-week program in the real trainee portal — the same screens, lessons and checkpoints your trainees see.</p>
+<div class="tvfacts"><div>${ic("users", 18)}<span><b>Your own cohort.</b> A personal upskilling cohort with only you in it. You are never added to a cohort you teach.</span></div>
+<div>${ic("shield", 18)}<span><b>Not counted.</b> Left out of cohort reports, insights, alerts and manager emails.</span></div>
+<div>${ic("refresh", 18)}<span><b>Switch any time.</b> Your progress is kept. Use the persona chip to go back to Instructor, and restart whenever you like.</span></div></div>
+<div class="tvact"><span class="btn" data-act="trstart">${ic("play")}Start my training</span><span class="btn gh" data-act="persona" data-v="instructor">Not now</span></div>
+<p class="m small tvnote">Prototype: the trainee prototype uses a fixed demo calendar, so your run opens on Week 2 · Day 2. In production it starts on Day 1 of your own dates.</p></div></div>`;
+  return `<div class="tvh">${bar}${st === "none" ? start : ""}</div>`;
 }
-function pvSched(t) { const c = cohOf(t.cohort);
-  return `<div class="hd"><div><div class="h1">Schedule</div><div class="sub">${c.preview ? "Program plan · sample dates" : `${t.cohort} · ${c.site} · graduation ${c.gradDateY}`}</div></div></div><div class="c"><div class="rows">${WEEKS.map(w => { const a = (w.n - 1) * 5, cur = !c.fin && w.n === c.cw; return `<div class="row ${cur ? "pvcur" : ""}"><span class="ico">${ic(w.n < c.cw || c.fin ? "okc" : cur ? "play" : "cal")}</span><div class="rm"><b>Week ${w.n} · ${w.title}</b><span>${fs(c.plan[a])} – ${fs(c.plan[a + 4])} · ${WEEK_INFO[w.n][1]}</span></div>${cur ? pill("t", "This week") : ""}</div>`; }).join("")}</div></div>`; }
-function pvResults(t) { const c = cohOf(t.cohort);
-  if (t.preview) return `<div class="hd"><div><div class="h1">Results</div><div class="sub">A trainee sees each result here once their instructor releases it.</div></div></div><div class="c"><div class="rows">${EVALS.filter(e => e.group === "prog").map(e => `<div class="row"><span class="ico">${ic("shield")}</span><div class="rm"><b>${e.title}</b><span>${WDi(e.i)} · ${e.course}</span></div>${c.ci <= e.i ? pill("x", "Upcoming · " + fs(c.plan[e.i])) : pill("x", "Not attempted · preview")}</div>`).join("")}</div><p class="m small" style="margin-top:8px">Checkpoints are rated by the instructor, so they aren't taken in preview.</p></div>`;
-  return `<div class="hd"><div><div class="h1">Results</div><div class="sub">You see a result once your instructor releases it.</div></div></div><div class="c"><div class="rows">${EVALS.filter(e => e.group === "prog").map(e => { const d = evData(t, e.k); const r = !d ? pill("x", "Upcoming · " + fs(c.plan[e.i])) : d.noAtt ? pill("a", "Not taken yet") : d.state !== "released" ? pill("x", "Waiting for release") : d.pass ? pill("g", "Passed" + (e.kind === "exam" && d.best != null ? " · " + d.best + "%" : "")) : pill("r", "Not yet passed" + (e.kind === "exam" && d.best != null ? " · " + d.best + "%" : "")); return `<div class="row"><span class="ico">${ic("shield")}</span><div class="rm"><b>${e.title}</b><span>${WDi(e.i)} · ${e.course}</span></div>${r}</div>`; }).join("")}</div></div>`; }
-function pvVisits(t) { const rs = rideSum(t);
-  if (t.preview) { const c = cohOf(t.cohort); return `<div class="hd"><div><div class="h1">Field visits</div><div class="sub">A trainee sees each field visit day here, with their attendance and the observation form their mentor fills in.</div></div></div>
-<div class="c"><div class="rows">${RIDE_DAYS.map(i => `<div class="row"><span class="ico">${ic("ride")}</span><div class="rm"><b>${fd(c.plan[i])} · ${WDi(i)}</b><span>${dTitle(i)}</span></div>${pill("x", i < c.ci ? "Past · not tracked in preview" : "Ahead")}</div>`).join("")}</div><p class="m small" style="margin-top:8px">Field visits are run by the mentor, so nothing is logged or evaluated in preview.</p></div>`; }
-  return `<div class="hd"><div><div class="h1">Field visits</div><div class="sub">Days you attended and the observation forms your mentor filled — tracked separately.</div></div></div>
-<div class="kgrid k4">${kcard("ride", "Days attended", rs.rode.length, "field visits you went on")}${kcard("clip", "Observation forms", rs.sub.length, "filled by your mentor")}${kcard("clock", "Forms pending", rs.pend.length, "with your mentor")}${kcard("x", "Missed / cancelled", rs.absent + rs.cancel, `${rs.absent} absent · ${rs.cancel} cancelled`)}</div>
-<div class="c"><div class="rows">${rs.all.slice().reverse().map(x => `<div class="row"><span class="ico">${ic("ride")}</span><div class="rm"><b>${fd(x.date)} · ${WDi(x.i)}</b><span>${x.kind === "ride" ? (x.sub ? "Observation form received" : "Form with your mentor") : x.kind === "absent" ? "You were absent" : "Cancelled by the mentor"}</span></div>${pill(x.kind === "ride" ? "g" : x.kind === "absent" ? "r" : "x", x.kind === "ride" ? "Attended" : x.kind === "absent" ? "Absent" : "Cancelled")}</div>`).join("") || '<div class="empty">No field visits yet.</div>'}</div></div>`; }
-const personaSw = cur => `<div class="psw" role="group" aria-label="Switch persona"><span class="${cur === "instructor" ? "on" : ""}" data-act="persona" data-v="instructor">${ic("badge", 14)}<em>Instructor</em></span><span class="${cur === "trainee" ? "on" : ""}" data-act="persona" data-v="trainee">${ic("cap", 14)}<em>Trainee view</em></span></div>`;
 
 /* ---------- actions ---------- */
 const swap = (arr, j) => arr.splice(+j, 1);
 Object.assign(A, {
-  persona: d => { closeModal(); openDD = null; q = ""; S.drawer = null; if (d.v === "trainee") { if (parse().r !== "pv") S.lastInst = location.hash; nav("#/pv/home"); } else nav(S.lastInst && !/^#\/pv/.test(S.lastInst) ? S.lastInst : "#/today"); },
-  pvw: d => { S.pvw = +d.v; render(); },
-  pvreset: () => { PVDONE = new Set(); PVD = PV_START(); S.pvw = 0; render(); toast("Sample run restarted"); },
-  pvnext: () => { if (PVD >= 45) return; PVD++; S.pvw = 0; render(); const c = pvCoh(); toast(c.fin ? "Sample run complete" : `Moved to ${WD(c.cw, c.cd)} · unfinished lessons carry over`, "cal"); },
-  pvack: () => { const l = document.querySelector("#ovl .pvack"), b = document.getElementById("pvdoneb"); if (!l) return; const on = !l.classList.contains("on"); l.classList.toggle("on", on); const k = l.querySelector(".chk"); k.classList.toggle("on", on); k.innerHTML = on ? ic("check") : ""; if (b) b.classList.toggle("dis", !on); },
-  pvdone: d => { const t = pvT(); if (!t) return; PVDONE.add(pvKey(t, +d.i, d.t)); closeModal(); render(); toast("Lesson complete · preview only, not counted", "check"); },
-  pvlesson: d => { const t = pvT(); if (!t) return; const c = cohOf(t.cohort), i = +d.i, st = LS[d.st] ? d.st : "ns", done = st === "ok" || st === "late";
-    modal(mh("layers", esc(d.t), `${esc(d.m)} · ${WDi(i)}`) + `<div class="mb">
-<div class="notice t">${ic("lock")}<span><b>Preview — not counted.</b> This is how a trainee completes a lesson. Your progress stays in this preview and isn't saved or counted anywhere.</span></div>
-<div class="pvles"><div class="pvlv">${ic("play", 30)}<b>Lesson content</b><span>Same player and content a trainee gets</span></div></div>
-<div class="mini" style="grid-template-columns:repeat(2,1fr)">${sbox("Your status", LS[st][1], "in your preview")}${sbox("In the program", WDi(i), dTitle(i))}</div>
-${done ? "" : `<label class="opt2 pvack" data-act="pvack">${chk(false)}<span>I've finished this lesson and understood it</span></label>`}</div>
-<div class="mf"><span class="m small" style="margin-right:auto">${ic("lock", 12)} Works as for a trainee · never counted</span><span class="btn gh" data-act="close">Close</span>${done ? "" : `<span class="btn dis" id="pvdoneb" data-act="pvdone" data-i="${i}" data-t="${esc(d.t)}">${ic("check")}Mark as complete</span>`}</div>`, true); },
+  persona: d => { closeModal(); openDD = null; q = ""; S.drawer = null; if (d.v === "trainee") { if (parse().r !== "me") S.lastInst = location.hash; nav("#/me/training"); } else nav(S.lastInst && !/^#\/(me|login)/.test(S.lastInst) ? S.lastInst : "#/today"); },
+  pdd: () => { openDD = openDD === "p" ? null : "p"; render(); },
+  trstart: () => { S.tr = { on: true, since: iso(TODAY), pct: 0 }; save(); render(); toast("Your training has started · personal upskilling cohort created", "cap"); },
+  trrestart: () => { if (!cf("Restart your training from the beginning? Your progress in your upskilling cohort will be cleared.")) return; trClear(); const f = document.getElementById("trframe"); if (f) f.remove(); S.tr = { on: true, since: iso(TODAY), pct: 0 }; save(); render(); toast("Training restarted", "refresh"); },
   navg: d => { S.navc = S.navc || {}; S.navc[d.g] = !S.navc[d.g]; render(); },
   newcoh: () => { wInit(); nav("#/newcohort"); },
   wstep: d => { const n = +d.v; if (n === 3 && W.step === 2 && !wPeople().length && !cf("No trainees added yet. Continue to review?")) return; W.step = n; render(); },
@@ -1967,7 +1946,7 @@ ${done ? "" : `<label class="opt2 pvack" data-act="pvack">${chk(false)}<span>I'v
   arrcancel: d => { delete S.coverMine[d.c]; closeModal(); render(); if (parse().r !== "cover") myModal(); toast(`Cover for ${d.c} cancelled`); },
   mgredit: d => { const t = tr(d.id), m = pr(`Manager's work email for ${t.name}`, t.mgr ? t.mgr.email : ""); if (m == null) return; const e = m.trim().toLowerCase(); if (!emailOk(e)) return toast("That email doesn't look right", "warn");
     const k = MANAGERS.find(x => x.email === e), v = k ? { id: k.id, name: k.name, email: e } : { id: "x", name: e.split("@")[0].split(".").map(w => w[0].toUpperCase() + w.slice(1)).join(" "), email: e }; S.mgrX = S.mgrX || {}; S.mgrX[t.id] = v; t.mgr = v; render(); toast(`Manager set to ${v.name} · weekly cards and results go to ${e}`); },
-  reset: () => { if (cf("Reset demo data? Cohorts you created are removed too.")) { S = fresh(); S.pastCover = PAST_SEED(); CREATED = JSON.parse(JSON.stringify(CREATED_SEED)); saveCreated(); save(); location.hash = "#/flow"; location.reload(); } }
+  reset: () => { if (cf("Reset demo data? Cohorts you created are removed too.")) { S = fresh(); S.pastCover = PAST_SEED(); CREATED = JSON.parse(JSON.stringify(CREATED_SEED)); saveCreated(); trClear(); save(); location.hash = "#/flow"; location.reload(); } }
 });
 Object.assign(VIEWS, { newcohort: vNewCohort, setup: a => vSetup(a), cover: vCover, cohort: (a, b) => { const c = cohOf(a); if (!c && crOf(a)) return vSetup(a); if (c && !mine(c) && viewOnly(c)) return voCohort(c, b); return vCohort(a, b); } });
 const PAST_SEED = () => ({ "FF-SAT-2611": { from: "2026-11-02", to: "2026-11-06", reason: 0, note: "", ended: "2026-11-06" } });
@@ -2132,7 +2111,7 @@ Object.assign(A, {
   lglink: () => { const id = document.getElementById("lkid").value.trim().toUpperCase(), pw = document.getElementById("lkpw").value, r = tmpRows().find(x => x.key === id);
     if (!r || r.a.status === "linked") { LG.err = r ? "That temporary ID is already linked." : "We don't recognise that temporary ID."; return render(); } if (pw.length < 8) { LG.err = "Wrong password."; return render(); }
     const emp = LG.v === "ssolink" ? "tj4826" : "ka2301"; linkTmp(id, emp); LG = { v: "linked", key: id, emp, tid: r.t ? r.t.id : null }; render(); },
-  lgopen: () => { const r = tmpRows().find(x => x.key === LG.key) || {}; const t = r.t || (LG.tid && tr(LG.tid)); if (t) { S.coh = t.cohort; S.pv = t.id; LG = { v: "start" }; nav("#/pv/home"); } else { LG = { v: "start" }; nav("#/access"); } },
+  lgopen: () => { const r = tmpRows().find(x => x.key === LG.key) || {}; const t = r.t || (LG.tid && tr(LG.tid)); if (t) { S.coh = t.cohort; LG = { v: "start" }; nav("#/me/training"); } else { LG = { v: "start" }; nav("#/access"); } },
   urm: d => { const x = crOf(d.c), p = x.people[+d.j]; if (!cf(`Remove ${p.name} from ${x.id}?${p.src === "pool" ? " They go back to the not-in-a-cohort list." : p.tmp ? " Their temporary ID stops working." : ""}`)) return; if (p.tmp && ACCT[p.tmp]) { ACCT[p.tmp].status = "removed"; delete ACCT[p.tmp]; saveAcct(); } x.people.splice(+d.j, 1); saveCreated(); render(); toast(`${first(p.name)} removed`); }
 });
 const _reset0 = A.reset; A.reset = () => { if (!cf("Reset demo data? Cohorts you created and sign-in accounts are reset too.")) return; try { localStorage.removeItem(AKEY); } catch (e) {} S = fresh(); S.pastCover = PAST_SEED(); CREATED = JSON.parse(JSON.stringify(CREATED_SEED)); saveCreated(); save(); location.hash = "#/flow"; location.reload(); };
