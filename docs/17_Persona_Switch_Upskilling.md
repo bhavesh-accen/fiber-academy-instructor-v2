@@ -4,7 +4,8 @@
 - the **persona chip** in the header and its menu (Instructor, Trainee);
 - the Trainee **start page** ("Start my training": what the track is, start date, what is not counted);
 - **provisioning** of the instructor's personal **upskilling cohort** (a cohort of one);
-- **Restart my training**;
+- **Restart my training**, **Reschedule my plan**, and **My training runs** (history);
+- the **rolling plan** that keeps an instructor's run open after its first dates pass (instructors don't leave when a date ends, as trainees do);
 - the rules that make an upskilling cohort behave differently from a standard cohort in every other module (section 0.1).
 
 **Sources (instructor prototype v23):** `personaChip()`, `personaMenu()`, `meShell()`, `trFrame()`, `trState()`, actions `persona` `pdd` `trstart` `trrestart` in `app.js`. The trainee portal is the existing trainee prototype, parameterised by `trainee/ctx.js` (`FA_CTX`). Design reasons: `Instructor_Trainee_Switch_Architecture.md` (v1.1 or later). **This guide is the build contract; the architecture document is the reasoning.**
@@ -21,8 +22,10 @@
 | — | — | (none — route change, last route kept in the browser) | **Back to Instructor** / switching rows |
 | UP-2 | GET | `{base}/upskilling-offer` | **Trainee start page** (track summary, start-date range, notices) |
 | UP-3 | POST | `{base}/upskilling-enrollments` | **Start my training** |
-| UP-4 | GET | `{base}/upskilling-enrollments/{enrollmentId}` | Target of the `Location` header of UP-3 and UP-5 |
+| UP-4 | GET | `{base}/upskilling-enrollments/{enrollmentId}` | Target of the `Location` header of UP-3, UP-5 and UP-6 |
 | UP-5 | POST | `{base}/upskilling-enrollments/{enrollmentId}/restarts` | **Restart my training** |
+| UP-6 | POST | `{base}/upskilling-enrollments/{enrollmentId}/reschedules` | **Reschedule my plan** (leave, a busy teaching period) |
+| UP-7 | GET | `{base}/upskilling-enrollments?status=` | **My training runs** (history: completed, ended, current) |
 
 Everything inside the Trainee view (dashboard, plan, lessons, exams, schedule, progress) uses the **existing trainee endpoints, unchanged**.
 Admin visibility of upskilling runs is **not a new endpoint**: it is a filter on 03 All cohorts (CO-2, `cohortType=UPSKILLING`, section 0.1).
@@ -49,6 +52,11 @@ Admin visibility of upskilling runs is **not a new endpoint**: it is a filter on
 | R17 | **Audit and notifications (S7, S8).** UP-3 → `UPSKILLING_STARTED`, UP-5 → `UPSKILLING_RESTARTED` (entity ENROLLMENT, `cohort_id` set; payload: `templateCode`, `versionNo`, `startDate`, previous enrollment id). **No notification and no manager email** (the person did it themselves). Completion is audited by the graduation service as it is today. |
 | R18 | **Caching (X9).** UP-1 is one indexed query (roles + latest enrollment + cohort type + overall progress for an ACTIVE run). Response header `Cache-Control: private, max-age=30`; the client invalidates it after UP-3, UP-5 and a lesson or exam completion. No server-side cache. UP-2 is cached 60 s per user's site. |
 | R19 | **Admin visibility (D-U4).** Admin sees upskilling runs only through 03 All cohorts with `cohortType=UPSKILLING`. Default is `STANDARD`. Admin does not see lesson-level detail beyond what the cohort Trainees tab already shows. |
+| R20 | **Rolling plan: an upskilling run never expires by date.** Trainees leave when their cohort ends; instructors don't, so the dates of an upskilling run **follow the person** instead of ending. The plan stays dated (so the trainee portal, gating and calendar work unchanged), but a **nightly rebase job** keeps it in front of them. For every ACTIVE upskilling enrollment that has an **incomplete plan day dated before today** (or an `end_date` before today), in the site time zone: keep completed days and their dates; re-date every incomplete day **in its original sequence order** onto working days starting the **next working day** (weekends and the cohort's holiday calendar respected); set `end_date` to the last re-dated day. Use the existing plan or extension service for the shift (03 Part C *move / extend*) 🟡 (A14); never hand-write date arithmetic. Result: nothing is ever "behind", the end date moves, and nobody is closed out. Switch off with `UPSKILLING_AUTO_REBASE = false`. |
+| R21 | **Rebase job rules (X10).** Idempotent (a second run the same day finds nothing to move); runs per site after the site's day close; batches of 500; resumes after a failure; skips a row another transaction holds (`SKIP LOCKED`) and picks it up next night; touches ACTIVE UPSKILLING enrollments only. Audited as `UPSKILLING_REBASED` (payload: first moved day, days moved, new end date). **No notification** and no manager email. Volume is bounded by the number of upskilling instructors (about 45 rows each), so it stays small even with 1,000 idle runs. |
+| R22 | **Lifecycle has no date-based exit.** The standard job that closes a cohort and graduates or exits its trainees **at the cohort end date must skip UPSKILLING** (`CohortPolicy.expiresAtEndDate = false`). An upskilling run ends only by: **completion** (R12) · **Restart** (R11) · **Admin closing it** through the existing cohort and enrollment services · **account deactivation** (the existing 12 Users handler ends the enrollment and closes the cohort 🟡 A15) · optionally **long inactivity**, `UPSKILLING_IDLE_CLOSE_DAYS` (default `0` = never). Closed or ended runs are read-only history. An instructor who stops holding the Instructor persona keeps the Trainee persona and their run. |
+| R23 | **Reschedule (UP-6).** The person moves the remaining plan to a start date they choose, for example after leave or a heavy teaching block. Same date rules as R8. It uses the same shift as R20 with the chosen start day; completed days stay. Only the caller's own ACTIVE upskilling enrollment; anything else `404` or `409 CONFLICT`. Audited as `UPSKILLING_RESCHEDULED`. While the plan is parked in the future the rebase job leaves it alone (no incomplete day is in the past), and the trainee view shows its existing "nothing planned today" state. |
+| R24 | **History (UP-7).** The person's own runs, newest first, **capped at 20** (not paged, X2: bounded). Status `ACTIVE` · `COMPLETED` · `ENDED` with `endedReason` ∈ `RESTARTED`, `CLOSED_BY_ADMIN`, `INACTIVE`, `ACCOUNT_DEACTIVATED`. The final percentage of an ended run is read from the progress service in one batched call (X4). No new table: history is the enrollments already kept. |
 
 ### 0.1 How an upskilling cohort differs from a standard cohort
 This is the **change list** for the coding agent. "Owner" is the guide or service that must apply the change. Everything not listed is **identical** (week gating, carry-over, locked days, holiday and graduated states, lesson and exam behaviour, notifications to the trainee, SSE).
@@ -74,8 +82,11 @@ This is the **change list** for the coding agent. "Owner" is the guide or servic
 | 17 | Graduation outcome | Certified Fiber Technician certificate | **Completion record only**, no `fiber_certificate` row | 06, R12 |
 | 18 | Trainee navigation | Full 11 items | Server-driven: **Coaching & Feedback hidden**; People shows a **Support card** that points to Administrators instead of trainers and mentor | trainee navigation provider |
 | 19 | Trainee identity | Name, cohort code from the cohort | The same fields, from the instructor's own record (cohort code like `FF-UPS-<site>-<yyMM>-<seq>`) | trainee dashboard mapper (read-only change) |
-| 20 | Archive | By the existing rule | After `UPSKILLING_ARCHIVE_AFTER_DAYS` (default 90 🟡) | existing archive job |
+| 20 | Archive | By the existing rule | Only **completed or ended** runs, after `UPSKILLING_ARCHIVE_AFTER_DAYS` (default 90 🟡). An ACTIVE run is never archived | existing archive job |
 | 21 | Active per person | One | One, and **not alongside a STANDARD enrollment** (R5) | provisioner |
+| 22 | **End date** | Fixed by Admin. At the end date the cohort closes and trainees graduate or exit | **Never expires.** Dates roll forward (R20); the end-date close job **skips** upskilling (R22) | cohort-end job via `CohortPolicy`; rebase job |
+| 23 | **Behind, late, overdue** | Derived statuses and alerts (`BEHIND`, `COHORT_BEHIND`, coaching alert) | Never raised: incomplete days are re-dated each night, and the alert jobs are skipped | rebase job, row 11 |
+| 24 | Pace and breaks | Cohort calendar only; Admin moves or extends | Person can **Reschedule** (UP-6) | UP-6 |
 
 ### 0.2 Config keys (`fiber_central_config`, seeded by a data migration, no schema)
 | Key | Default | Use |
@@ -84,7 +95,9 @@ This is the **change list** for the coding agent. "Owner" is the guide or servic
 | `UPSKILLING_TEMPLATE_CODE` | *(empty until Admin sets it)* | R7 |
 | `UPSKILLING_MAX_START_AHEAD_DAYS` | `30` | R8 |
 | `UPSKILLING_REPORTS_INCLUDED` | `false` | R15 (Admin can switch on) |
-| `UPSKILLING_ARCHIVE_AFTER_DAYS` | `90` | row 20 |
+| `UPSKILLING_ARCHIVE_AFTER_DAYS` | `90` | row 20 (completed or ended runs only) |
+| `UPSKILLING_AUTO_REBASE` | `true` | R20 |
+| `UPSKILLING_IDLE_CLOSE_DAYS` | `0` (never) | R22 |
 Edited through 14 Program settings (PS- endpoints) using the existing config-write service; no new endpoint.
 
 ## 1. Data
@@ -131,9 +144,10 @@ Use the project's existing v2 migration tool (`db/migration/v2`). Never alter or
     "excludes": ["Labs", "Field visits", "Instructor-marked practicals", "Technician certificate"] },
   "startDate": { "default": "2026-11-11", "earliest": "2026-11-10", "latest": "2026-12-10" },
   "timezone": "America/Chicago",
-  "notices": { "countedInReports": false, "visibleTo": ["YOU", "ADMINISTRATORS"], "outcome": "COMPLETION_RECORD" } } }
+  "notices": { "countedInReports": false, "visibleTo": ["YOU", "ADMINISTRATORS"], "outcome": "COMPLETION_RECORD", "datesRollForward": true },
+  "newerVersionThanLastRun": false } }
 ```
-`available: false` with `reason` ∈ `TEMPLATE_NOT_PUBLISHED`, `FEATURE_DISABLED`, `ENROLLED_IN_PROGRAM`. The UI then shows "Self-study isn't available yet. Ask your Administrator." (or the matching text) and no Start button. `includes` and `excludes` are derived from the template's content types, not typed text. 🟡 If that is hard, return the template's own description.
+`newerVersionThanLastRun` is true when the person has a completed run on an older template version, so the start page can say "A newer version of the track is available". `available: false` with `reason` ∈ `TEMPLATE_NOT_PUBLISHED`, `FEATURE_DISABLED`, `ENROLLED_IN_PROGRAM`. The UI then shows "Self-study isn't available yet. Ask your Administrator." (or the matching text) and no Start button. `includes` and `excludes` are derived from the template's content types, not typed text. 🟡 If that is hard, return the template's own description.
 
 ### UP-3 · POST `{base}/upskilling-enrollments`
 ```json
@@ -150,6 +164,22 @@ The `enrollment` object of UP-1. Only the caller's own enrollment of type UPSKIL
 ```
 → `201 Created` with `Location` of the **new** enrollment and `{ "enrollment": { … }, "previousEnrollmentId": "9120" }`. The old run is ended and kept as history (R11). The UI must ask for confirmation first ("Your progress in this upskilling cohort will be cleared"); the API does not.
 
+### UP-6 · POST `{base}/upskilling-enrollments/{enrollmentId}/reschedules`
+```json
+{ "startDate": "2026-12-07" }
+```
+→ `200` with the updated `enrollment` (new `endDate`). Moves the **remaining** plan to start on `startDate` (R23); completed days are untouched. Date outside the allowed range or not a working day → `400 VALIDATION_ERROR`. No confirmation is needed in the API; the UI shows the new end date before sending.
+
+### UP-7 · GET `{base}/upskilling-enrollments?status=`
+```json
+{ "status": "SUCCESS", "data": [
+  { "enrollmentId": "9120", "cohortCode": "FF-UPS-DAL-2611-001", "template": { "name": "Self-study track", "versionNo": 2 },
+    "status": "ACTIVE", "endedReason": null, "programPct": 40, "startDate": "2026-11-09", "endDate": "2027-01-29", "completedOn": null },
+  { "enrollmentId": "8044", "cohortCode": "FF-UPS-DAL-2511-001", "template": { "name": "Self-study track", "versionNo": 1 },
+    "status": "COMPLETED", "endedReason": null, "programPct": 100, "startDate": "2025-11-10", "endDate": "2026-02-13", "completedOn": "2026-02-06" } ] }
+```
+`status` filter: `ACTIVE`, `COMPLETED`, `ENDED` (default all). Newest first, at most 20 (R24). Only the caller's own runs.
+
 ## 3. Frontend
 | Prototype element | API | Notes |
 |---|---|---|
@@ -159,12 +189,14 @@ The `enrollment` object of UP-1. Only the caller's own enrollment of type UPSKIL
 | Trainee start page (`meShell`, `tvstart`) | UP-2 (`['upskilling-offer']`) | Renders `template`, `startDate`, `notices`; hides Start when `available` is false. |
 | Start my training (`trstart`) | UP-3 | Then invalidate `['personas']` and route to `/trainee/dashboard`. Disable the button while in flight. |
 | Restart my training (`trrestart`) | UP-5 | After the in-app confirm. Invalidate `['personas']` and every trainee query. |
+| Reschedule my plan (new, in the Trainee profile menu and on the Trainee start page) | UP-6 | Date picker limited by `startDate.earliest/latest` from UP-2; show the new end date; then invalidate `['personas']` and trainee queries. |
+| My training runs (new, Trainee profile menu; also on the completed state) | UP-7 (`['upskilling-runs']`) | Read-only list with status, dates and final %. "Start another" appears when none is ACTIVE. |
 | Progress label in the chip (`fa:progress`) | UP-1 | Production: refetch UP-1 after a lesson or exam completion (existing SSE event). No `postMessage`. |
 | Everything in the Trainee view | existing trainee endpoints | Unchanged. The server-driven navigation hides Coaching for upskilling (row 18). |
 **Production differs from the prototype:** the Trainee view is a lazy-loaded module under `/trainee/...`, not an iframe; persona caches are namespaced and cleared for the persona being left; the run starts on the chosen date, not on the fixed demo day (Week 2 · Day 2).
 
 ## 4. Errors
-`400 VALIDATION_ERROR` (start date, R8) · `403 FORBIDDEN` (caller isn't `actorId`, or doesn't hold that persona, or inactive) · `403 FEATURE_DISABLED` (R16) · `404 RESOURCE_NOT_FOUND` · `409 ENROLLED_IN_PROGRAM` (R5) · `409 CONFLICT` (nothing to restart; stale lock) · `409 CONFLICT_OF_INTEREST` (R10) · `422 TEMPLATE_NOT_PUBLISHED` (R7). Shared checks otherwise.
+`400 VALIDATION_ERROR` (start date, R8) · `403 FORBIDDEN` (caller isn't `actorId`, or doesn't hold that persona, or inactive) · `403 FEATURE_DISABLED` (R16) · `404 RESOURCE_NOT_FOUND` · `409 ENROLLED_IN_PROGRAM` (R5) · `409 CONFLICT` (nothing to restart or reschedule; stale lock) · `409 CONFLICT_OF_INTEREST` (R10) · `422 TEMPLATE_NOT_PUBLISHED` (R7). Shared checks otherwise.
 🟡 The error envelope is whatever the existing v1 `ApiResponse` emits; the examples are abbreviated.
 
 ## 5. Edge cases
@@ -180,18 +212,26 @@ The `enrollment` object of UP-1. Only the caller's own enrollment of type UPSKIL
 - [ ] Restart → old run ended and kept, new run at 0%, old cohort closed; the person never has two ACTIVE enrollments.
 - [ ] **Isolation test:** with an upskilling cohort in each state, 02 Reports (all tabs and exports), 01 Dashboard (DB-1, DB-2), the sidebar counts, manager emails, coaching alerts and the instructor cohort selector contain **no trace** of it. With `UPSKILLING_REPORTS_INCLUDED = true` the reports include it.
 - [ ] Jobs run on a database with 1,000 upskilling cohorts → no alert, email or attendance session is generated for them; runtime does not grow with them (they exit early).
+- [ ] **Date passes with work left** → that night the rebase job moves the incomplete days to the next working days; the run stays ACTIVE, `endDate` moves, no alert, nothing is closed. Run the job twice → the second run changes nothing.
+- [ ] **Cohort-end job** runs on the original end date → the upskilling run is **not** closed, graduated or exited.
+- [ ] Person is idle for six months → run stays ACTIVE and re-dated nightly (or closes as `INACTIVE` only if `UPSKILLING_IDLE_CLOSE_DAYS` is set).
+- [ ] Reschedule to a start date three weeks out → plan parked, no rebase until then; the trainee view shows "nothing planned today"; completed days unchanged.
+- [ ] Rebase across a site holiday calendar change or a weekend → no day lands on a non-working day.
+- [ ] Instructor finishes days early → those days keep their dates; only incomplete days move.
+- [ ] UP-7 with 25 past runs → returns the newest 20.
 - [ ] Deactivated user → `403 ACCOUNT_DEACTIVATED` on every call (existing guard).
 - [ ] UP-1 p95 under 100 ms with 10,000 users; UP-3 under 1 s.
 - [ ] Switching 100 times writes **zero** rows.
 
 ## 6. Done
-UP-1…UP-5 on the existing cohort, enrollment, exit, graduation and role services; the `cohort_type` column (or the reused column); config rows; `CohortPolicy` and `ReportableCohorts` wired into every place in section 0.1; trainee navigation for upskilling; certificate skip; conflict-of-interest guard in both services; Bruno requests; tests for section 5 including the isolation test; `API_V2.md` updated; PR lists reuse and 🟡 decisions.
+UP-1…UP-7 on the existing cohort, enrollment, exit, graduation and role services; the nightly rebase job and the cohort-end job skip (R20–R22); the `cohort_type` column (or the reused column); config rows; `CohortPolicy` and `ReportableCohorts` wired into every place in section 0.1; trainee navigation for upskilling; certificate skip; conflict-of-interest guard in both services; Bruno requests; tests for section 5 including the isolation test; `API_V2.md` updated; PR lists reuse and 🟡 decisions.
 
 ## 7. Build order inside this module
 1. `cohort_type` column (or reuse) and config rows; `CohortPolicy`; `ReportableCohorts` plus its architecture test. **Wire the reports and jobs first**, so nothing can leak before the first upskilling cohort exists.
 2. Conflict-of-interest guard in the enrollment and trainer services.
 3. `UpskillingProvisioner` (R6) and UP-2, UP-3, UP-4, UP-5.
 4. UP-1 and the persona registry.
+4a. **Rolling plan:** `CohortPolicy.expiresAtEndDate`, make the cohort-end job skip UPSKILLING (R22), the nightly rebase job (R20, R21), UP-6 and UP-7. Do this before the first upskilling run can reach its end date.
 5. Trainee navigation and People card for upskilling; certificate skip; auto-release (R13); archive rule.
 6. CO-2 `cohortType` filter in 03; the isolation test passes.
 
@@ -212,6 +252,9 @@ Decide from the live code and record the answer in the PR. Don't ask; pick the o
 | A11 | DB unique guard for one active enrollment | None, unless the section 5 race test fails. |
 | A12 | Who the Support card points to | The existing Administrator contact; no new config. |
 | A13 | Package and class names | `…persona.v2` (`controller`, `service`, `dto`, `mapper`); services `PersonaService`, `UpskillingProvisioner`, `CohortPolicy`. |
+| A14 | How to shift the remaining plan days (R20, R23) | The existing move / extend service of 03 Part C; if it can't shift only the incomplete days, regenerate the remaining days with the plan service from the new start. |
+| A15 | Which existing job closes cohorts at the end date, and what the account-deactivation handler does to enrollments | Find them; make the first skip UPSKILLING through `CohortPolicy`; reuse the second. List both in the PR. |
+| A16 | Job runner for the nightly rebase | The existing scheduler and batch pattern (X10). |
 
 ## 9. Open points to confirm with the client
 | # | Point | Default built |
@@ -220,7 +263,9 @@ Decide from the live code and record the answer in the PR. Don't ask; pick the o
 | U2 | **D-U1:** what the self-study track contains | Self-paced lessons and knowledge checks. Content is data, so it can change without a release. |
 | U3 | **D-U2:** certificate or completion record | Completion record only (R12). |
 | U4 | **D-U3:** who supports an upskilling trainee | Administrators, through the Support card. No coaching. |
-| U5 | **D-U6:** dated plan or open pace | Dated plan (reuses the plan model). Open pace later. |
+| U5 | **D-U6:** dated plan or open pace | **Decided: rolling dated plan** (R20). Dates follow the person, so no date ends the run. A date-free open pace is a later option, only if instructors find even rolling dates too rigid. |
+| U7 | Should an inactive run ever close on its own? | No (`UPSKILLING_IDLE_CLOSE_DAYS = 0`). Admin can set a limit. |
+| U8 | When a newer track version is published, do finished instructors get a top-up? | No. They are told a newer version exists and can **Start another**. |
 | U6 | Persona approval (PRD ON-04a) vs Administrator index D4 ("no approval") | No approval; `state` field kept for later. |
 
 ## 10. Where this guide differs from the prototype and the PRD
@@ -233,4 +278,5 @@ Decide from the live code and record the answer in the PR. Don't ask; pick the o
 | PRD TR-05 (gating by role) | — | Gating follows the enrollment |
 | PRD TR-08 (full program as participant) | — | Self-study track only (section 0.1 rows 8–10) |
 | PRD certificate on graduation | — | Completion record only (R12) |
+| Cohort end date (trainee model) | Standard plan ends at a fixed date, then graduation or exit | Rolling plan: dates follow the instructor, no date-based exit (R20–R22) |
 | Architecture v1.1 | Generated column plus unique index; `vw_reportable_cohort`; `Idempotency-Key` | Row lock; shared predicate; natural-key idempotency (fewer schema changes) |

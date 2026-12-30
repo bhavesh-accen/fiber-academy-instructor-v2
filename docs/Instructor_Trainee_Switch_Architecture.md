@@ -1,6 +1,6 @@
 # Instructor ⇄ Trainee switch — design and architecture plan
 
-**Status:** v1.2, refined proposal for team review, now with a build brief for the coding agent (§14) and the API contract (`17_Persona_Switch_Upskilling.md`). The PRD is a reference, not a constraint: where it is wrong or silent for this feature, this plan says so (§1.2). A brief Word version is in `Instructor_Trainee_Switch_Plan.docx`. · **Inputs:** `Fiber_Academy_v2_PRD 1.docx` (v1.0 draft), the trainee prototype (`fiber-trainee-v2`), the instructor prototype (this repo, `main` at `8e7b73a`), the admin and mentor prototypes, and the v2 API docs (`Fiber Portal - API Docs`).
+**Status:** v1.3, refined proposal for team review, now with a build brief for the coding agent (§14) and the API contract (`17_Persona_Switch_Upskilling.md`). The PRD is a reference, not a constraint: where it is wrong or silent for this feature, this plan says so (§1.2). A brief Word version is in `Instructor_Trainee_Switch_Plan.docx`. · **Inputs:** `Fiber_Academy_v2_PRD 1.docx` (v1.0 draft), the trainee prototype (`fiber-trainee-v2`), the instructor prototype (this repo, `main` at `8e7b73a`), the admin and mentor prototypes, and the v2 API docs (`Fiber Portal - API Docs`).
 **Scope:** how an instructor switches to the Trainee persona, which cohort (if any) they are tagged to, how the switched view mimics the trainee portal, and an architecture that scales. The same mechanism covers every persona (PRD ON-04a), not just instructors.
 
 ---
@@ -56,6 +56,7 @@ Minimum schema change: **one column** (`fiber_cohort.cohort_type`, or an existin
 | 5 | D-02 leaves progress tracking open. | Decided here as **tracked, visible to the person and to Admin only**, excluded from reports. | A sandbox gives no value (nothing to resume) and keeps the duplicate UI the PRD already flags as a gap (G-06). The fallback in §5.5 stays available. |
 | 6 | "Upskilling cohort" is undefined (D-02). | Defined as a **personal cohort of one**, created on request (§5.3, App. A). | Reuses plan generation, gating, holidays and graduated state with no new code path. |
 | 7 | Persona switcher shows every persona incl. locked ones (ON-04a). | An instructor sees **only Instructor and Trainee**. | A locked row for a role the person never asked for is noise. The locked state is kept for requested personas. |
+| 8 | A cohort has a fixed end date; at the end trainees graduate or exit. | An upskilling run has **no date-based exit**: dates roll forward and the end-date close job skips it. | Instructors are permanent staff; an expiring run would lock them out of their own training and raise false "behind" signals. |
 
 ---
 
@@ -162,8 +163,8 @@ A **persona** is a capability. A **context** is the data scope that persona oper
 - Same table as every cohort, with `cohort_type = 'UPSKILLING'` (default `'STANDARD'`). Additive; v1 ignores it.
 - **Provisioning** (first "Start my training"): create cohort (`code` like `FF-UPS-<site>-<yyMM>-<seq>`, site and holiday calendar from the instructor's training center, template = Admin-published template, start = chosen date or next training day) → generate the 45-day plan → create the enrollment. One transaction, idempotent.
 - **Template.** Admin publishes one **self-study track** template (self-paced lessons and auto-marked knowledge checks; no labs, field visits or instructor-marked practicals). This is data, not schema (CO-04/CO-05 already support several templates). The template **version is pinned** on the cohort at creation, so a later program edit never changes a run in progress.
-- **Pace.** v1 uses the same dated plan and completion-based week gating as a trainee, starting on the date the instructor picks. Open pace (no calendar, gate by completion only) is a later option (D-U6) because it needs a new plan model.
-- **Lifecycle.** Active → Graduated (read-only, existing `readOnly` state and `TraineeWriteGuard`) → archived after the configured delay (CO-11). *Restart* withdraws the current enrollment and provisions a fresh cohort. History is kept.
+- **Pace: a rolling dated plan.** The run uses the same dated plan and completion-based week gating as a trainee, starting on the date the instructor picks. Because **instructors don't leave when a date ends** (trainees do), no date may end the run: a nightly job re-dates the *incomplete* days onto the next working days whenever any of them has slipped into the past, and the end date moves with them. Nothing is ever "behind", nothing is closed out, and the trainee portal, gating and calendar work unchanged. The person can also **Reschedule** the remaining plan (leave, a heavy teaching block). A date-free open pace stays a later option (D-U6) because it needs a new plan model.
+- **Lifecycle.** Active (**open-ended**) → Graduated (read-only, existing `readOnly` state and `TraineeWriteGuard`) → archived after the configured delay (CO-11, completed or ended runs only). The standard job that closes a cohort at its end date **skips upskilling cohorts**. A run ends only by completion, *Restart* (withdraws the current enrollment and provisions a fresh cohort), Admin closing it, account deactivation, or an optional long-inactivity limit (off by default). History is kept and listed for the person.
 - **Conflict guard.** A person may not hold an enrollment and an instructor assignment on the same cohort. Enforced in the service and covered by a test.
 - **One active enrollment per person.** Default (no DDL): take a row lock on the user (`SELECT … FOR UPDATE` on `fiber_user`) inside the provisioning transaction, check for an active enrollment, and return the existing one if found. Only if a concurrency test cannot pass with the lock, fall back to a generated column `active_user_id = IF(graduation_status IN ('IN_TRAINING','READY','EXTENDED'), trainee_id, NULL)` with a unique index (MySQL 8 has no partial unique index).
 
@@ -239,7 +240,7 @@ An instructor's list contains only the personas they hold or have requested (Ins
 
 **Start:** body `{ startDate? }`. Idempotent by natural key (one active upskilling enrollment per person): `201` on create, `200` with the existing enrollment if one is active. Errors: `403 PERSONA_NOT_ALLOWED`, `409 ENROLLED_IN_PROGRAM`, `422 TEMPLATE_NOT_PUBLISHED`, `409 CONFLICT_OF_INTEREST`. **Restart** withdraws the active upskilling enrollment and provisions a new one.
 
-> **Final paths and shapes are in `17_Persona_Switch_Upskilling.md` (UP-1…UP-5).** They follow the v1 pattern `/api/v2/users/{actorType}/{actorId}/…` (context feed §4.4) instead of the `/users/me/…` paths first sketched here, so the switch matches the other v2 guides. The template is chosen by config (`UPSKILLING_TEMPLATE_CODE`), not by the client. The persona list in the guide also drops `lastUsed` (kept in the browser, so a switch writes nothing), the per-persona `badge` (deferred) and the `PENDING_APPROVAL` row (the Administrator index, D4, says there is no persona approval).
+> **Final paths and shapes are in `17_Persona_Switch_Upskilling.md` (UP-1…UP-7).** They follow the v1 pattern `/api/v2/users/{actorType}/{actorId}/…` (context feed §4.4) instead of the `/users/me/…` paths first sketched here, so the switch matches the other v2 guides. The template is chosen by config (`UPSKILLING_TEMPLATE_CODE`), not by the client. The persona list in the guide also drops `lastUsed` (kept in the browser, so a switch writes nothing), the per-persona `badge` (deferred) and the `PENDING_APPROVAL` row (the Administrator index, D4, says there is no persona approval).
 
 **Reused unchanged:** every trainee endpoint. The instructor's request resolves to their enrollment exactly like a new hire's.
 
@@ -351,7 +352,8 @@ How the switch behaves in the prototype:
 | Two tabs, two personas | Supported (persona is in the URL). SSE connection per tab. |
 | Instructor is genuinely a new hire in a STANDARD cohort | Same switch. Their enrollment is a normal one and **does** count in reports. |
 | Admin or Super User as trainee | Same mechanism. Super User read-only applies to organisation data, not their own learning record. |
-| Holiday, weekend, before start, after end | Existing trainee `dayContext` states (holiday hero, graduated view) apply unchanged. |
+| Holiday, weekend, before start, after end | Existing trainee `dayContext` states (holiday hero, graduated view) apply unchanged. For upskilling, "after end" never happens (rolling plan); a rescheduled plan shows the existing "nothing planned today" state. |
+| Planned date passes with work left | The nightly job moves the incomplete days forward; the run stays active. |
 | Instructor leaves a half-done form | Unsaved-work guard on switch (§4.4). |
 | Time zone | Cohort time zone of the instructor's training center; "today" is always server-derived. |
 
@@ -385,7 +387,7 @@ How the switch behaves in the prototype:
 | **D-02** | Real tracked progress, excluded from reports? | Yes (PRD recommendation). Fallback in §5.5. | Client |
 | D-U1 | Which items apply in upskilling? | **Decided in this plan:** a self-study track (self-paced lessons and knowledge checks). Client to confirm the content list. | Client |
 | D-U2 | Certificate or completion record on finishing? | **Decided in this plan:** completion record only; never the technician certificate. | Client to confirm |
-| D-U6 | Dated plan or open pace? | Dated plan in v1 (reuses the plan model); open pace later if instructors find the calendar too rigid. | Team |
+| D-U6 | Dated plan or open pace? | **Decided: rolling dated plan** (dates follow the person; reuses the plan model). Date-free open pace later, only if even rolling dates prove too rigid. | Team |
 | D-U3 | Who facilitates an upskilling trainee (coaching, support)? | No coaching by default; Support card points to Admin. Optional named facilitator later. | Client / team |
 | D-U4 | Can Admin see upskilling progress? | Yes, in a dedicated filter, never in standard reports. | Team |
 | D-U5 | Allow several restarts? | Yes; history kept; one active at a time. | Team |
@@ -426,7 +428,7 @@ How the switch behaves in the prototype:
 
 ## 14. Build brief for the coding agent
 
-**Read in this order:** this section → `17_Persona_Switch_Upskilling.md` (the contract: rules R1–R19, endpoints UP-1…UP-5, edge cases) → the live code (the guide's S2 list). If the guide and this document disagree, **the guide wins**. If the guide and the live code disagree on a name or a column, **the code wins**; record it in the PR.
+**Read in this order:** this section → `17_Persona_Switch_Upskilling.md` (the contract: rules R1–R24, endpoints UP-1…UP-7, edge cases) → the live code (the guide's S2 list). If the guide and this document disagree, **the guide wins**. If the guide and the live code disagree on a name or a column, **the code wins**; record it in the PR.
 
 ### 14.1 What an upskilling cohort is, in one paragraph
 A **cohort of one**, created automatically for an instructor who chooses *Start my training*, using the same cohort, plan, enrollment and graduation services as any cohort. It is tagged `cohort_type = UPSKILLING`. It has **no instructor, no mentor, no attendance sessions, no manager email, no coaching alerts and no technician certificate**, and it is **excluded from reports**. Gating, holidays, lessons, exams and the trainee portal are **identical** to a real trainee's.
@@ -439,6 +441,8 @@ A **cohort of one**, created automatically for an instructor who chooses *Start 
 | Type flag | `STANDARD` | `UPSKILLING` (the only new column) |
 | Content | Full program (lessons, labs, field visits, practicals) | **Self-study track**: lessons and knowledge checks |
 | Marking | Instructor marks and releases | **Auto-marked, shown instantly** |
+| End date | Fixed; the cohort closes and trainees graduate or exit | **None.** Dates roll forward nightly; the end-date job skips it. Person can Reschedule |
+| Behind, late, overdue | Derived and alerted | **Never** (incomplete days are re-dated) |
 | Instructor, mentor | Yes | **None** (never an instructor row) |
 | Attendance, alerts, daily jobs | Yes | **Skipped** |
 | Manager emails, scorecards | Yes | **Never** |
@@ -455,6 +459,7 @@ The full change list with the owning module for each row is `17_Persona_Switch_U
 2. **Conflict-of-interest guard** in the enrollment and trainer services.
 3. **`UpskillingProvisioner`** and UP-2…UP-5 (start, read, restart) on the existing services; one transaction, row lock on the user, idempotent.
 4. **Persona registry and UP-1.**
+4a. **Rolling plan:** make the cohort-end job skip upskilling, add the nightly rebase job, UP-6 (reschedule) and UP-7 (my runs). Do this before any run can reach its first end date.
 5. **Trainee-side changes:** navigation for upskilling, People support card, certificate skip, auto-release of results, archive rule.
 6. **Admin filter** on 03 CO-2 (`cohortType`, default `STANDARD`).
 7. **Tests:** the isolation test, race test (double start), conflict test, completion without certificate, restart.
@@ -471,4 +476,4 @@ The full change list with the owning module for each row is `17_Persona_Switch_U
 Names, types and defaults the guide cannot know are listed as A1–A13 in the guide's section 8 (column type, trainee path id, role row, restart status, cohort-code generator, graduation requirement rows, job class names, predicate vs view). Decide from the live code, prefer the option that reuses the most, and list each decision in the PR.
 
 ### 14.6 Not in this release
-Per-persona badges on the chip; open-pace (calendar-free) plans; admin-created group upskilling cohorts; read-only "view as trainee" for support; persona chip in the trainee, mentor and admin portals; a sync script for the prototype's `trainee/` copy.
+Per-persona badges on the chip; date-free open-pace plans (the rolling plan covers instructors for now); admin-created group upskilling cohorts; read-only "view as trainee" for support; persona chip in the trainee, mentor and admin portals; a sync script for the prototype's `trainee/` copy.
